@@ -9,6 +9,7 @@ sealed class NavRoutes(val route: String) {
     }
     data object Settings : NavRoutes("settings")
     data object About : NavRoutes("about")
+    data object CrashLog : NavRoutes("crash_log")
     data object Acknowledgements : NavRoutes("acknowledgements")
     data object Permissions : NavRoutes("permissions")
     data object Onboarding : NavRoutes("onboarding")

@@ -41,11 +41,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -137,7 +134,6 @@ fun CoachTourOverlay(
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
                 .pointerInput(Unit) {
                     awaitPointerEventScope {
                         while (true) {
@@ -146,28 +142,39 @@ fun CoachTourOverlay(
                     }
                 }
         ) {
-            drawRect(ScrimColor)
-            if (target != null) {
-                val left = target.left - paddingPx
-                val top = target.top - paddingPx
-                val right = target.right + paddingPx
-                val bottom = target.bottom + paddingPx
-                val size = Size(right - left, bottom - top)
-                drawRoundRect(
-                    color = Color.Transparent,
-                    topLeft = Offset(left, top),
-                    size = size,
-                    cornerRadius = CornerRadius(radiusPx),
-                    blendMode = BlendMode.Clear
-                )
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.85f),
-                    topLeft = Offset(left, top),
-                    size = size,
-                    cornerRadius = CornerRadius(radiusPx),
-                    style = Stroke(width = strokePx)
-                )
+            if (target == null) {
+                drawRect(ScrimColor)
+                return@Canvas
             }
+            val left = (target.left - paddingPx).coerceIn(0f, size.width)
+            val top = (target.top - paddingPx).coerceIn(0f, size.height)
+            val right = (target.right + paddingPx).coerceIn(0f, size.width)
+            val bottom = (target.bottom + paddingPx).coerceIn(0f, size.height)
+            // Four rectangles rather than a clear-blend hole: no offscreen layer, no blend mode
+            // support question, and the same undimmed target on every device.
+            drawRect(ScrimColor, topLeft = Offset.Zero, size = Size(size.width, top))
+            drawRect(
+                ScrimColor,
+                topLeft = Offset(0f, bottom),
+                size = Size(size.width, (size.height - bottom).coerceAtLeast(0f))
+            )
+            drawRect(
+                ScrimColor,
+                topLeft = Offset(0f, top),
+                size = Size(left, (bottom - top).coerceAtLeast(0f))
+            )
+            drawRect(
+                ScrimColor,
+                topLeft = Offset(right, top),
+                size = Size((size.width - right).coerceAtLeast(0f), (bottom - top).coerceAtLeast(0f))
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.85f),
+                topLeft = Offset(left, top),
+                size = Size(right - left, bottom - top),
+                cornerRadius = CornerRadius(radiusPx),
+                style = Stroke(width = strokePx)
+            )
         }
 
         Surface(

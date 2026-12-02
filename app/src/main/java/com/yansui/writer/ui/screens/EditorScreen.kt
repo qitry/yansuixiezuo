@@ -2,7 +2,6 @@ package com.yansui.writer.ui.screens
 
 import android.app.Application
 import android.net.Uri
-import android.os.Build
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
@@ -65,8 +64,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -158,7 +155,8 @@ fun EditorScreen(
     val capture: (TourTarget) -> Modifier = remember(tourAnchors) {
         { target ->
             Modifier.onGloballyPositioned { coordinates ->
-                tourAnchors[target] = coordinates.boundsInRoot()
+                val bounds = coordinates.boundsInRoot()
+                if (tourAnchors[target] != bounds) tourAnchors[target] = bounds
             }
         }
     }
@@ -365,26 +363,8 @@ fun EditorScreen(
         if (!uiState.isLoading) editorHost.applySettings(editorSettings)
     }
 
-    val dynamicLightScheme = remember(context, prefs.useDynamicColors) {
-        if (prefs.useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicLightColorScheme(context)
-        } else {
-            null
-        }
-    }
-    val dynamicDarkScheme = remember(context, prefs.useDynamicColors) {
-        if (prefs.useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicDarkColorScheme(context)
-        } else {
-            null
-        }
-    }
-    val editorColors = remember(
-        uiState.previewTheme,
-        dynamicLightScheme,
-        dynamicDarkScheme
-    ) {
-        readerColorsFor(uiState.previewTheme, dynamicLightScheme, dynamicDarkScheme)
+    val editorColors = remember(uiState.previewTheme) {
+        readerColorsFor(uiState.previewTheme)
     }
 
     Box(modifier = modifier.fillMaxSize()) {

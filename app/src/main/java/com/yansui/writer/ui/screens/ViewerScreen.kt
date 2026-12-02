@@ -2,7 +2,6 @@ package com.yansui.writer.ui.screens
 
 import android.app.Application
 import android.net.Uri
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,8 +71,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -287,26 +284,9 @@ fun ViewerScreen(
         rendererUnavailable = uiState.rendererUnavailable
     )
 
-    val dynamicLightScheme = remember(context, prefs.useDynamicColors) {
-        if (prefs.useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicLightColorScheme(context)
-        } else {
-            null
-        }
-    }
-    val dynamicDarkScheme = remember(context, prefs.useDynamicColors) {
-        if (prefs.useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicDarkColorScheme(context)
-        } else {
-            null
-        }
-    }
-
     val (lightReaderColors, darkReaderColors) = resolveReaderColors(
         readerLightTheme = prefs.readerLightTheme,
-        readerDarkTheme = prefs.readerDarkTheme,
-        dynamicLightScheme = dynamicLightScheme,
-        dynamicDarkScheme = dynamicDarkScheme
+        readerDarkTheme = prefs.readerDarkTheme
     )
     val isBaseDark = when (prefs.appThemeMode) {
         AppThemeModePreference.System -> isSystemDark
@@ -318,9 +298,7 @@ fun ViewerScreen(
     val activeReaderColors = if (isSurfaceDark) darkReaderColors else lightReaderColors
     val chromeColors = viewerChromeColors(
         activeReaderTheme = activeReaderTheme,
-        isSurfaceDark = isSurfaceDark,
-        dynamicLightScheme = dynamicLightScheme,
-        dynamicDarkScheme = dynamicDarkScheme
+        isSurfaceDark = isSurfaceDark
     )
 
     val surfaceColor by animateColorAsState(

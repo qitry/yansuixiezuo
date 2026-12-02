@@ -9,6 +9,7 @@ import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
 import com.yansui.writer.ui.screens.AboutScreen
 import com.yansui.writer.ui.screens.AcknowledgementsScreen
+import com.yansui.writer.ui.screens.CrashLogScreen
 import com.yansui.writer.ui.screens.EditorScreen
 import com.yansui.writer.ui.screens.HomeScreen
 import com.yansui.writer.ui.screens.OnboardingScreen
@@ -18,7 +19,8 @@ import com.yansui.writer.ui.screens.ViewerScreen
 
 fun NavGraphBuilder.markReaderNavGraph(
     navController: NavController,
-    externalUri: String?
+    externalUri: String?,
+    onboardingCompleted: Boolean
 ) {
     composable(NavRoutes.Onboarding.route) {
         OnboardingScreen(
@@ -82,6 +84,24 @@ fun NavGraphBuilder.markReaderNavGraph(
             onOpenPermissions = {
                 navController.navigate(NavRoutes.Permissions.route) {
                     launchSingleTop = true
+                }
+            },
+            onOpenCrashLog = {
+                navController.navigate(NavRoutes.CrashLog.route) {
+                    launchSingleTop = true
+                }
+            }
+        )
+    }
+
+    composable(NavRoutes.CrashLog.route) {
+        CrashLogScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onContinue = {
+                navController.navigate(
+                    if (onboardingCompleted) NavRoutes.Home.route else NavRoutes.Onboarding.route
+                ) {
+                    popUpTo(NavRoutes.CrashLog.route) { inclusive = true }
                 }
             }
         )

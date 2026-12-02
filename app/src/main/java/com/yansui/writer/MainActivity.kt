@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.yansui.writer.data.AppThemeModePreference
 import com.yansui.writer.data.CustomFontSlot
+import com.yansui.writer.data.CrashLogStore
 import com.yansui.writer.data.CustomFontStore
 import com.yansui.writer.data.PreferencesRepository
 import com.yansui.writer.data.UserPreferences
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
     private var externalUri by mutableStateOf<String?>(null)
     private var externalUriNonce by mutableLongStateOf(0L)
     private var launchedExternally by mutableStateOf(false)
+    private var freshCrash = false
 
     /**
      * The reader's WebView, held here rather than rebuilt per document.
@@ -61,6 +63,7 @@ class MainActivity : ComponentActivity() {
         // re-read the whole file into ExternalFileCache with nothing to consume it.
         if (savedInstanceState == null) {
             handleIntent(intent)
+            freshCrash = CrashLogStore.takePendingCrash(this)
         }
         // After the first frame, not before it. Loading the Chromium provider is main-thread work
         // and there is no reason for someone opening the app to their file list to wait for it.
@@ -87,7 +90,6 @@ class MainActivity : ComponentActivity() {
             }
             MarkReaderTheme(
                 theme = current.appThemeMode.toAppTheme(),
-                dynamicColor = current.useDynamicColors,
                 readingFontFamily = readingFontFamily
             ) {
                 CompositionLocalProvider(LocalReaderHostHolder provides readerHost) {
@@ -95,7 +97,8 @@ class MainActivity : ComponentActivity() {
                         externalUri = externalUri,
                         launchedExternally = launchedExternally,
                         externalUriNonce = externalUriNonce,
-                        onboardingCompleted = current.onboardingCompleted
+                        onboardingCompleted = current.onboardingCompleted,
+                        freshCrash = freshCrash
                     )
                 }
             }

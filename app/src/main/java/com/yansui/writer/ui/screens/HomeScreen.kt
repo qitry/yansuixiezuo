@@ -177,7 +177,8 @@ fun HomeScreen(
     val capture: (TourTarget) -> Modifier = remember(tourAnchors) {
         { target ->
             Modifier.onGloballyPositioned { coordinates ->
-                tourAnchors[target] = coordinates.boundsInRoot()
+                val bounds = coordinates.boundsInRoot()
+                if (tourAnchors[target] != bounds) tourAnchors[target] = bounds
             }
         }
     }

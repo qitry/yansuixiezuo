@@ -192,6 +192,8 @@ class EditorWebViewHost(
         if (destroyed) return
         destroyed = true
         webView.removeJavascriptInterface(BRIDGE_NAME)
+        (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+        webView.stopLoading()
         webView.destroy()
     }
 

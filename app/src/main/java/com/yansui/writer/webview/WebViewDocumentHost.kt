@@ -460,6 +460,8 @@ class WebViewDocumentHost(
         exports.values.forEach { it.complete(null) }
         exports.clear()
         webView.removeJavascriptInterface(BRIDGE_NAME)
+        (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+        webView.stopLoading()
         webView.destroy()
     }
 

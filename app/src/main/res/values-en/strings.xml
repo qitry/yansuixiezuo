@@ -253,6 +253,14 @@
     <string name="path_picker_failed">This folder cannot be read. Grant all-files access, Root or Shizuku and try again.</string>
     <string name="path_picker_empty">This folder is empty</string>
     <string name="path_picker_choose_this">Choose this folder</string>
+    <string name="crash_log_title">Crash logs</string>
+    <string name="crash_log_intro">Recent uncaught exceptions are saved here. Logs stay on this device; copy or share them with the developer.</string>
+    <string name="crash_log_empty">No crash logs yet.</string>
+    <string name="crash_log_clear">Clear logs</string>
+    <string name="crash_log_copy">Copy</string>
+    <string name="crash_log_share">Share</string>
+    <string name="crash_log_continue">Continue</string>
+    <string name="settings_crash_log_subtitle">View recent crash records</string>
     <string name="about_title">About</string>
     <string name="about_tagline">A local-first Markdown reader and writer. No ads, no accounts, no tracking.</string>
     <string name="about_links">Links</string>

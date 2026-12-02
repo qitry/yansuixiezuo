@@ -2,7 +2,6 @@ package com.yansui.writer.ui.screens
 
 import android.app.Application
 import android.net.Uri
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -28,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Article
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.UploadFile
-import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -55,8 +54,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -130,25 +127,9 @@ private fun ReaderPreviewCard(
     val isSystemDark = isSystemInDarkTheme()
     val haptics = LocalHapticFeedback.current
 
-    val dynamicLightScheme = remember(context, preferences.useDynamicColors) {
-        if (preferences.useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicLightColorScheme(context)
-        } else {
-            null
-        }
-    }
-    val dynamicDarkScheme = remember(context, preferences.useDynamicColors) {
-        if (preferences.useDynamicColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            dynamicDarkColorScheme(context)
-        } else {
-            null
-        }
-    }
     val (lightReaderColors, darkReaderColors) = resolveReaderColors(
         readerLightTheme = preferences.readerLightTheme,
-        readerDarkTheme = preferences.readerDarkTheme,
-        dynamicLightScheme = dynamicLightScheme,
-        dynamicDarkScheme = dynamicDarkScheme
+        readerDarkTheme = preferences.readerDarkTheme
     )
     val isBaseDark = when (preferences.appThemeMode) {
         AppThemeModePreference.System -> isSystemDark
@@ -268,6 +249,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     onOpenAcknowledgements: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
+    onOpenCrashLog: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.factory(
             application = LocalContext.current.applicationContext as Application
@@ -342,10 +324,9 @@ fun SettingsScreen(
             // ── Appearance ─────────────────────────────────────────────
             Column {
                 SectionHeader(stringResource(R.string.settings_section_appearance))
-                val supportsDynamicColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 SegmentedGroup {
                     ControlSettingsRow(
-                        position = if (supportsDynamicColors) SegmentPosition.First else SegmentPosition.Single,
+                        position = SegmentPosition.Single,
                         icon = Icons.Rounded.Palette,
                         title = stringResource(R.string.settings_app_theme),
                         subtitle = stringResource(R.string.settings_app_theme_subtitle)
@@ -353,16 +334,6 @@ fun SettingsScreen(
                         AppThemeModePreferenceControl(
                             selected = preferences.appThemeMode,
                             onSelect = viewModel::setAppThemeMode
-                        )
-                    }
-                    if (supportsDynamicColors) {
-                        SwitchSettingsRow(
-                            position = SegmentPosition.Last,
-                            icon = Icons.Rounded.Wallpaper,
-                            title = stringResource(R.string.settings_dynamic_colors),
-                            subtitle = stringResource(R.string.settings_dynamic_colors_subtitle),
-                            checked = preferences.useDynamicColors,
-                            onCheckedChange = viewModel::setUseDynamicColors
                         )
                     }
                 }
@@ -602,6 +573,13 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.settings_acknowledgements_subtitle),
                         icon = Icons.Rounded.Article,
                         onClick = onOpenAcknowledgements
+                    )
+                    ActionRow(
+                        position = SegmentPosition.Middle,
+                        title = stringResource(R.string.crash_log_title),
+                        subtitle = stringResource(R.string.settings_crash_log_subtitle),
+                        icon = Icons.Rounded.BugReport,
+                        onClick = onOpenCrashLog
                     )
                     ExternalLinkRow(
                         position = SegmentPosition.Last,

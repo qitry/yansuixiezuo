@@ -4,11 +4,8 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
-import com.yansui.writer.data.FileAccessPreference
 import com.yansui.writer.file.DocumentSource
-import com.yansui.writer.file.FileAccessManager
 import com.yansui.writer.file.TextCodec
-import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
@@ -54,7 +51,7 @@ import java.util.concurrent.ConcurrentHashMap
  * thread for every image on the page while the reader coroutine is still resolving the document,
  * which is why every cache is concurrent.
  */
-class SafPathSpace(private val context: Context) {
+class SafPathSpace(context: Context) {
 
     private val resolver: ContentResolver = context.contentResolver
 
@@ -122,13 +119,11 @@ class SafPathSpace(private val context: Context) {
         val uri = resolve(virtualPath) ?: return null
         if (uri.scheme == "file") {
             val path = uri.path ?: return null
-            File(path).takeIf { it.canRead() }?.inputStream()?.let { return it }
-            // A path-backed workspace may live under /data and only be reachable through the
-            // root or Shizuku shell. The asset loader calls this from a background thread, so
-            // a blocking bridge here is bounded and does not touch the UI thread.
-            return runBlocking {
-                FileAccessManager.read(context, path, FileAccessPreference.System)
-            }?.inputStream()
+            // Direct reads only. A root/Shizuku path would need a blocking shell call, and
+            // `adoptDocument` runs this check during composition on the main thread; blocking
+            // there turns a missing image into an ANR. Such a document still opens, and its
+            // images can be copied into the document folder through the editor.
+            return File(path).takeIf { it.canRead() }?.inputStream()
         }
         return runCatching { resolver.openInputStream(uri) }.getOrNull()
     }

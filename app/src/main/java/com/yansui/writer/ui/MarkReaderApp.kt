@@ -24,13 +24,15 @@ fun MarkReaderApp(
     externalUri: String?,
     launchedExternally: Boolean,
     externalUriNonce: Long = 0L,
-    onboardingCompleted: Boolean = true
+    onboardingCompleted: Boolean = true,
+    freshCrash: Boolean = false
 ) {
     val navController = rememberNavController()
     val startDestination = rememberSaveable {
         when {
             launchedExternally && !externalUri.isNullOrBlank() ->
                 NavRoutes.Viewer.createRoute(externalUri)
+            freshCrash -> NavRoutes.CrashLog.route
             !onboardingCompleted -> NavRoutes.Onboarding.route
             else -> NavRoutes.Home.route
         }
@@ -71,7 +73,7 @@ fun MarkReaderApp(
                 )
         }
     ) {
-        markReaderNavGraph(navController, externalUri)
+        markReaderNavGraph(navController, externalUri, onboardingCompleted)
     }
 
     LaunchedEffect(externalUriNonce) {
