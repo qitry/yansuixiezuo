@@ -14,6 +14,8 @@
 - 编辑器：本地 WebView + `assets/editor/`（CodeMirror 6，esbuild 打包）
 - 偏好存储：DataStore（`yansui_writer_preferences`）
 - 网络图片默认开启，可在设置中关闭；关闭后不主动发起网络请求；所有内置资源本地加载
+- 应用配色固定为 Monochrome（浅色/深色同一灰阶），不再从壁纸取色；首次引导与漫游引导期间强制浅色
+- 未捕获异常写入 `filesDir/crash_logs`，下次启动优先打开崩溃日志页；崩溃日志可在设置中查看/分享/清空
 - 文件访问可选 SAF、所有文件访问（MANAGE_EXTERNAL_STORAGE）、Root（`su`）或 Shizuku；默认仍为 SAF
 - 首次三页引导 + 首页/编辑器高亮式漫游引导；完成标记分别持久化（`onboarding_completed`、`home_tour_completed`、`editor_tour_completed`）
 
