@@ -44,7 +44,8 @@
 本机为 aarch64，官方 Android build-tools 无 Linux ARM64 版本，因此**不要在本机跑 Gradle**。构建统一走 GitHub Actions：
 
 - `.github/workflows/build-apk.yml`：手动触发或 push 到 main，构建 debug APK 并上传 artifact
-- 下载：`gh run download <run-id> -n yansui-writer-debug`
+- 下载：先 `gh api repos/qitry/mark-reader/actions/runs/<run-id>/artifacts` 取 `archive_download_url`，
+  再 `gh api <archive_download_url> > artifact.zip`（当前 gh 版本的 `gh run download` 可能报 path traversal）
 
 ## 上游关系
 
