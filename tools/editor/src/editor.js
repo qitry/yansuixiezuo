@@ -59,6 +59,10 @@ import { tags } from "@lezer/highlight";
 const bridge = window.__yansuiBridge;
 const RESOURCE_PREFIX = "/__mdr";
 
+const requestedTheme = new URLSearchParams(location.search).get("theme");
+const initialTheme = requestedTheme ||
+    (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+
 let documentPath = null;
 let suppressChange = false;
 let changeTimer = null;
@@ -356,17 +360,21 @@ function editorTheme(dark) {
         },
         ".cm-image-block": {
             margin: "8px 0 12px",
-            padding: "8px",
+            padding: "0",
+            width: "100%",
+            maxWidth: "100%",
+            boxSizing: "border-box",
             borderRadius: "10px",
             backgroundColor: "var(--editor-image-bg)",
             textAlign: "center",
-            maxWidth: "100%"
+            overflow: "hidden"
         },
         ".cm-image-block img": {
             display: "block",
+            width: "100%",
             maxWidth: "100%",
             height: "auto",
-            margin: "0 auto",
+            margin: "0",
             borderRadius: "6px"
         },
         ".cm-image-caption": {
@@ -520,7 +528,7 @@ const extensions = [
     syntaxHighlighting(markdownHighlightStyle),
     placeholderCompartment.of(placeholder("开始写 Markdown…")),
     blockDecorations,
-    themeCompartment.of(editorTheme(false)),
+    themeCompartment.of(editorTheme(initialTheme === "dark" || initialTheme === "amoled")),
     EditorView.contentAttributes.of({
         spellcheck: "true",
         autocapitalize: "sentences",
@@ -553,7 +561,7 @@ const view = new EditorView({
     parent: document.getElementById("editor")
 });
 
-applyPalette("light");
+applyPalette(initialTheme);
 
 function scheduleChange() {
     if (suppressChange) return;

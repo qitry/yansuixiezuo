@@ -452,6 +452,16 @@ class WebViewDocumentHost(
         }
     }
 
+    /** Sets the native view behind the page, before or after the first document. */
+    fun setBackgroundForTheme(theme: RendererTheme) {
+        val color = when (theme) {
+            RendererTheme.DARK, RendererTheme.AMOLED -> 0xFF121412.toInt()
+            RendererTheme.SEPIA -> 0xFFF4ECD8.toInt()
+            RendererTheme.LIGHT, RendererTheme.SYSTEM -> 0xFFFFFFFF.toInt()
+        }
+        webView.setBackgroundColor(color)
+    }
+
     fun destroy() {
         destroyed = true
         // An export waiting on a page that has just gone — a render process that died under it,

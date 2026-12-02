@@ -64,6 +64,22 @@
 
 	<style>
 		/*
+		 * Paint the native page in the system's dark colour before the renderer has applied
+		 * its own settings. Without this the WebView shows a white frame on every dark open.
+		 * The variable fallback is what makes the later light/dark switch still work.
+		 */
+		html,
+		body {
+			background: var(--vscode-editor-background, #ffffff);
+		}
+
+		@media (prefers-color-scheme: dark) {
+			html,
+			body {
+				background: var(--vscode-editor-background, #121412);
+			}
+		}
+		/*
 		 * The bundled reading fonts.
 		 *
 		 * Host-only, and that is why they are declared here rather than in a stylesheet: the

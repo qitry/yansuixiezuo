@@ -71,6 +71,14 @@ body {
     overflow: hidden;
 }
 
+@media (prefers-color-scheme: dark) {
+    html,
+    body {
+        background: var(--editor-bg, #121412);
+        color: var(--editor-fg, #e2e3e0);
+    }
+}
+
 #editor {
     height: 100%;
 }

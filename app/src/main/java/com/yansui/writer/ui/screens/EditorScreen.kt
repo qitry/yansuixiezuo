@@ -195,8 +195,22 @@ fun EditorScreen(
         }
     }
 
+    val initialEditorTheme = when (uiState.userPreferences.appThemeMode) {
+        AppThemeModePreference.System ->
+            if (isSystemDark) {
+                uiState.userPreferences.readerDarkTheme
+            } else {
+                uiState.userPreferences.readerLightTheme
+            }
+        AppThemeModePreference.Light -> uiState.userPreferences.readerLightTheme
+        AppThemeModePreference.Dark -> uiState.userPreferences.readerDarkTheme
+    }
     val editorHost = remember(context, scope) {
-        EditorWebViewHost(context, scope) { text -> viewModel.onTextChanged(text) }
+        EditorWebViewHost(
+            context = context,
+            scope = scope,
+            initialTheme = initialEditorTheme
+        ) { text -> viewModel.onTextChanged(text) }
     }
     DisposableEffect(editorHost) {
         onDispose { editorHost.destroy() }

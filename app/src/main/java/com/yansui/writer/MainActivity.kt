@@ -90,8 +90,17 @@ class MainActivity : ComponentActivity() {
             ) {
                 resolveReadingFontFamily(applicationContext, current.readingFont)
             }
+            val toursCompleted = current.onboardingCompleted &&
+                current.homeTourCompleted &&
+                current.editorTourCompleted
             MarkReaderTheme(
-                theme = current.appThemeMode.toAppTheme(),
+                // Onboarding and the coach marks are always drawn on the light scheme; the
+                // user's real theme takes over once the tour is over.
+                theme = if (toursCompleted) {
+                    current.appThemeMode.toAppTheme()
+                } else {
+                    AppTheme.Light
+                },
                 readingFontFamily = readingFontFamily
             ) {
                 CompositionLocalProvider(LocalReaderHostHolder provides readerHost) {

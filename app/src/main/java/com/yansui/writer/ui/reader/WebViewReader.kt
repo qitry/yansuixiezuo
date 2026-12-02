@@ -139,6 +139,7 @@ fun WebViewReader(
     }
 
     LaunchedEffect(host, settings) {
+        host.setBackgroundForTheme(settings.theme)
         host.applySettings(settings)
     }
 

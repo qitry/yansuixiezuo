@@ -54,8 +54,8 @@ import com.yansui.writer.R
 import kotlin.math.roundToInt
 
 private val ScrimColor = Color.Black.copy(alpha = 0.68f)
-private val SpotlightPadding = 6.dp
-private val SpotlightRadius = 20.dp
+private val SpotlightPadding = 4.dp
+private val SpotlightRadius = 24.dp
 private val CardGap = 14.dp
 private val ScreenMargin = 16.dp
 
@@ -87,7 +87,8 @@ fun CoachTourOverlay(
     val radiusPx = with(density) { SpotlightRadius.toPx() }
     val gapPx = with(density) { CardGap.toPx() }
     val marginPx = with(density) { ScreenMargin.toPx() }
-    val strokePx = with(density) { 2.dp.toPx() }
+    val strokePx = with(density) { 1.5.dp.toPx() }
+    val spotlightBorder = MaterialTheme.colorScheme.outline.copy(alpha = 0.9f)
 
     var cardSize by remember { mutableStateOf(IntSize.Zero) }
 
@@ -169,7 +170,7 @@ fun CoachTourOverlay(
                 size = Size((size.width - right).coerceAtLeast(0f), (bottom - top).coerceAtLeast(0f))
             )
             drawRoundRect(
-                color = Color.White.copy(alpha = 0.85f),
+                color = spotlightBorder,
                 topLeft = Offset(left, top),
                 size = Size(right - left, bottom - top),
                 cornerRadius = CornerRadius(radiusPx),

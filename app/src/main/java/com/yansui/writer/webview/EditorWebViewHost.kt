@@ -44,6 +44,7 @@ import java.io.ByteArrayInputStream
 class EditorWebViewHost(
     private val context: Context,
     private val scope: CoroutineScope,
+    private val initialTheme: ReaderThemePreference = ReaderThemePreference.Light,
     private val onTextChanged: (String) -> Unit,
 ) {
 
@@ -103,14 +104,7 @@ class EditorWebViewHost(
     fun applySettings(settings: EditorSettings) {
         allowNetworkImages = settings.allowNetworkImages
         scope.launch(Dispatchers.Main) {
-            webView.setBackgroundColor(
-                when (settings.theme) {
-                    ReaderThemePreference.Dark,
-                    ReaderThemePreference.Amoled -> DARK_BACKGROUND
-                    ReaderThemePreference.Sepia -> SEPIA_BACKGROUND
-                    ReaderThemePreference.Light -> LIGHT_BACKGROUND
-                }
-            )
+            webView.setBackgroundColor(backgroundFor(settings.theme))
             if (!awaitReady()) return@launch
             call("setSettings", settings.toJson())
         }
@@ -235,12 +229,26 @@ class EditorWebViewHost(
             settings.builtInZoomControls = false
             settings.javaScriptCanOpenWindowsAutomatically = false
             settings.setSupportMultipleWindows(false)
-            setBackgroundColor(LIGHT_BACKGROUND)
+            setBackgroundColor(backgroundFor(initialTheme))
             webViewClient = EditorPageClient()
             webChromeClient = EditorPageChromeClient()
             addJavascriptInterface(Bridge(), BRIDGE_NAME)
-            loadUrl(PAGE_URL)
+            loadUrl("$PAGE_URL?theme=${initialTheme.wireName()}")
         }
+    }
+
+    private fun ReaderThemePreference.wireName(): String = when (this) {
+        ReaderThemePreference.Light -> "light"
+        ReaderThemePreference.Dark -> "dark"
+        ReaderThemePreference.Sepia -> "sepia"
+        ReaderThemePreference.Amoled -> "amoled"
+    }
+
+    private fun backgroundFor(theme: ReaderThemePreference): Int = when (theme) {
+        ReaderThemePreference.Dark,
+        ReaderThemePreference.Amoled -> DARK_BACKGROUND
+        ReaderThemePreference.Sepia -> SEPIA_BACKGROUND
+        ReaderThemePreference.Light -> LIGHT_BACKGROUND
     }
 
     private fun isRemote(uri: Uri): Boolean =
