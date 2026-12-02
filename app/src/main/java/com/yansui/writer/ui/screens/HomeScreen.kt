@@ -8,6 +8,7 @@ import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -37,8 +38,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +54,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -59,12 +62,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -159,24 +166,36 @@ fun HomeScreen(
     var showHomeTour by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(
         preferences.onboardingCompleted,
-        preferences.coachMarksCompleted,
+        preferences.homeTourCompleted,
         preferences.demoDocumentUri
     ) {
         showHomeTour = preferences.onboardingCompleted &&
-            !preferences.coachMarksCompleted &&
+            !preferences.homeTourCompleted &&
             preferences.demoDocumentUri != null
+    }
+    val tourAnchors = remember { mutableStateMapOf<TourTarget, Rect>() }
+    val capture: (TourTarget) -> Modifier = remember(tourAnchors) {
+        { target ->
+            Modifier.onGloballyPositioned { coordinates ->
+                tourAnchors[target] = coordinates.boundsInRoot()
+            }
+        }
     }
     val scrollBehavior = rememberExpressiveScrollBehavior()
 
+    Box(modifier = modifier.fillMaxSize()) {
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             CollapsingLargeTopBar(
                 title = stringResource(R.string.app_name),
                 scrollBehavior = scrollBehavior
             ) {
-                IconButton(onClick = onOpenSettings) {
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = capture(TourTarget.HomeSettings)
+                ) {
                     Icon(
                         imageVector = Icons.Rounded.Settings,
                         contentDescription = stringResource(R.string.home_settings_description)
@@ -199,12 +218,19 @@ fun HomeScreen(
                 item(key = "quick_actions") {
                     QuickActionsRow(
                         onOpenFile = viewModel::onOpenFileRequested,
-                        onNewFile = { showNewFileDialog = true }
+                        onNewFile = { showNewFileDialog = true },
+                        modifier = capture(TourTarget.HomeQuickActions)
                     )
                     Spacer(modifier = Modifier.height(24.dp))
                 }
                 item(key = "recent_header") {
-                    SectionHeader(stringResource(R.string.home_section_recent))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(capture(TourTarget.HomeRecent))
+                    ) {
+                        SectionHeader(stringResource(R.string.home_section_recent))
+                    }
                 }
                 if (recents.isEmpty()) {
                     item(key = "recent_empty") {
@@ -233,7 +259,13 @@ fun HomeScreen(
 
                 item(key = "workspace_header") {
                     Spacer(modifier = Modifier.height(28.dp))
-                    SectionHeader(stringResource(R.string.home_section_workspace))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(capture(TourTarget.HomeWorkspace))
+                    ) {
+                        SectionHeader(stringResource(R.string.home_section_workspace))
+                    }
                 }
                 when (val workspace = workspaceState) {
                     WorkspaceUiState.Loading -> item(key = "workspace_loading") {
@@ -275,7 +307,8 @@ fun HomeScreen(
                                 WorkspaceFileRow(
                                     file = file,
                                     position = segmentPositionFor(index, workspace.snapshot.files.size),
-                                    onClick = { viewModel.onRecentFileClicked(file.uri) }
+                                    onClick = { viewModel.onRecentFileClicked(file.uri) },
+                                    modifier = Modifier.padding(bottom = 2.dp)
                                 )
                             }
                         }
@@ -286,43 +319,46 @@ fun HomeScreen(
     }
 
     if (showHomeTour) {
-        CoachTourDialog(
+        CoachTourOverlay(
             steps = listOf(
                 TourStep(
                     stringResource(R.string.tour_home_actions_title),
-                    stringResource(R.string.tour_home_actions_body)
+                    stringResource(R.string.tour_home_actions_body),
+                    TourTarget.HomeQuickActions
                 ),
                 TourStep(
                     stringResource(R.string.tour_home_recent_title),
-                    stringResource(R.string.tour_home_recent_body)
+                    stringResource(R.string.tour_home_recent_body),
+                    TourTarget.HomeRecent
                 ),
                 TourStep(
                     stringResource(R.string.tour_home_workspace_title),
-                    stringResource(R.string.tour_home_workspace_body)
+                    stringResource(R.string.tour_home_workspace_body),
+                    TourTarget.HomeWorkspace
                 ),
                 TourStep(
                     stringResource(R.string.tour_home_settings_title),
-                    stringResource(R.string.tour_home_settings_body)
+                    stringResource(R.string.tour_home_settings_body),
+                    TourTarget.HomeSettings
                 ),
                 TourStep(
                     stringResource(R.string.tour_home_demo_title),
-                    stringResource(R.string.tour_home_demo_body)
+                    stringResource(R.string.tour_home_demo_body),
+                    null
                 )
             ),
+            anchors = tourAnchors,
             onFinish = {
                 showHomeTour = false
-                val demo = preferences.demoDocumentUri
-                if (demo != null) {
-                    onOpenEditor(demo)
-                } else {
-                    viewModel.completeCoachMarks()
-                }
+                viewModel.completeHomeTour()
+                preferences.demoDocumentUri?.let(onOpenEditor)
             },
             onSkip = {
                 showHomeTour = false
-                viewModel.completeCoachMarks()
+                viewModel.completeHomeTour()
             }
         )
+    }
     }
 
     if (showNewFileDialog) {
@@ -330,15 +366,20 @@ fun HomeScreen(
             onDismiss = { showNewFileDialog = false },
             onCreate = { fileName, mimeType ->
                 showNewFileDialog = false
-                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = mimeType
-                    putExtra(Intent.EXTRA_TITLE, fileName)
-                    viewModel.currentWorkspaceTreeUri()?.let {
-                        putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(it))
+                val workspace = viewModel.currentWorkspaceTreeUri()
+                if (workspace?.startsWith("file:") == true) {
+                    viewModel.createFileInWorkspace(fileName)
+                } else {
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = mimeType
+                        putExtra(Intent.EXTRA_TITLE, fileName)
+                        workspace?.let {
+                            putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(it))
+                        }
                     }
+                    createFileLauncher.launch(intent)
                 }
-                createFileLauncher.launch(intent)
             }
         )
     }
@@ -349,11 +390,12 @@ fun HomeScreen(
 @Composable
 private fun QuickActionsRow(
     onOpenFile: () -> Unit,
-    onNewFile: () -> Unit
+    onNewFile: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val haptics = LocalHapticFeedback.current
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
     ) {
@@ -551,12 +593,13 @@ private fun WorkspaceFileRow(
     file: WorkspaceFile,
     position: SegmentPosition,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Surface(
         onClick = onClick,
         shape = segmentShape(position),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -605,6 +648,7 @@ private fun NewFileDialog(
     var name by rememberSaveable { mutableStateOf("untitled") }
     var extension by rememberSaveable { mutableStateOf("md") }
     var error by remember { mutableStateOf<String?>(null) }
+    var extensionMenuExpanded by remember { mutableStateOf(false) }
     val invalidNameMessage = stringResource(R.string.new_file_name_invalid)
 
     AlertDialog(
@@ -612,34 +656,46 @@ private fun NewFileDialog(
         title = { Text(stringResource(R.string.new_file_title)) },
         text = {
             Column {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = {
-                        name = it
-                        error = null
-                    },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.new_file_name)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = stringResource(R.string.new_file_extension),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = extension == "md",
-                        onClick = { extension = "md" },
-                        label = { Text(".md") }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = {
+                            name = it
+                            error = null
+                        },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.new_file_name)) },
+                        modifier = Modifier.weight(1f)
                     )
-                    FilterChip(
-                        selected = extension == "txt",
-                        onClick = { extension = "txt" },
-                        label = { Text(".txt") }
-                    )
+                    Box {
+                        OutlinedButton(
+                            onClick = { extensionMenuExpanded = true },
+                            modifier = Modifier.width(108.dp)
+                        ) {
+                            Text(
+                                text = ".$extension",
+                                modifier = Modifier.fillMaxWidth(),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = extensionMenuExpanded,
+                            onDismissRequest = { extensionMenuExpanded = false }
+                        ) {
+                            listOf("md", "txt").forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(".$option") },
+                                    onClick = {
+                                        extension = option
+                                        extensionMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
                 error?.let {
                     Spacer(modifier = Modifier.height(8.dp))

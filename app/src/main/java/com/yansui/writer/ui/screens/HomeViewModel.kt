@@ -8,9 +8,11 @@ import androidx.lifecycle.viewModelScope
 import com.yansui.writer.data.PreferencesRepository
 import com.yansui.writer.data.RecentFile
 import com.yansui.writer.data.RecentFilesRepository
+import com.yansui.writer.data.FileAccessPreference
 import com.yansui.writer.data.UserPreferences
 import com.yansui.writer.data.WorkspaceRepository
 import com.yansui.writer.data.WorkspaceSnapshot
+import com.yansui.writer.file.FileAccessManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 sealed interface WorkspaceUiState {
     data object Loading : WorkspaceUiState
@@ -46,6 +49,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS), UserPreferences())
 
     private var workspaceTreeUri: String? = null
+    private var fileAccessPreference = FileAccessPreference.System
 
     private val _launchPickerSignal = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val launchPickerSignal: SharedFlow<Unit> = _launchPickerSignal.asSharedFlow()
@@ -65,7 +69,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             preferencesRepository.preferences.collect { prefs ->
                 val next = prefs.workspaceTreeUri
-                if (next != workspaceTreeUri) {
+                val accessChanged = prefs.fileAccessPreference != fileAccessPreference
+                fileAccessPreference = prefs.fileAccessPreference
+                if (next != workspaceTreeUri || accessChanged) {
                     workspaceTreeUri = next
                     refreshWorkspace()
                 }
@@ -73,8 +79,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun completeCoachMarks() {
-        viewModelScope.launch { preferencesRepository.setCoachMarksCompleted(true) }
+    fun completeHomeTour() {
+        viewModelScope.launch { preferencesRepository.setHomeTourCompleted(true) }
     }
 
     fun refreshWorkspace() {
@@ -85,7 +91,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
         _workspace.value = WorkspaceUiState.Loading
         viewModelScope.launch {
-            val snapshot = runCatching { workspaceRepository.scan(treeUri) }.getOrNull()
+            val snapshot = runCatching {
+                workspaceRepository.scan(treeUri, fileAccessPreference)
+            }.getOrNull()
             _workspace.value = if (snapshot == null) {
                 WorkspaceUiState.Error
             } else {
@@ -126,6 +134,40 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             recentFilesRepository.recordOpen(uri.toString(), displayName)
             _navigateToEditor.emit(uri.toString())
         }
+    }
+
+    /** Creates a file directly in a path-backed workspace, bypassing ACTION_CREATE_DOCUMENT. */
+    fun createFileInWorkspace(fileName: String) {
+        val workspace = workspaceTreeUri?.takeIf { it.startsWith("file:") } ?: return
+        viewModelScope.launch {
+            val root = runCatching { File(Uri.parse(workspace).path.orEmpty()) }.getOrNull()
+                ?: return@launch
+            val candidate = uniqueFile(root, fileName)
+            val written = FileAccessManager.write(
+                getApplication(),
+                candidate.absolutePath,
+                ByteArray(0),
+                fileAccessPreference
+            )
+            if (written) {
+                val uri = Uri.fromFile(candidate).toString()
+                recentFilesRepository.recordOpen(uri, candidate.name)
+                _navigateToEditor.emit(uri)
+                refreshWorkspace()
+            }
+        }
+    }
+
+    private fun uniqueFile(root: File, fileName: String): File {
+        val base = fileName.substringBeforeLast('.', fileName)
+        val extension = fileName.substringAfterLast('.', "").let { if (it.isEmpty()) "" else ".$it" }
+        var candidate = File(root, fileName)
+        var index = 2
+        while (candidate.exists()) {
+            candidate = File(root, "$base-$index$extension")
+            index++
+        }
+        return candidate
     }
 
     private suspend fun resolveDisplayName(uri: Uri): String = withContext(Dispatchers.IO) {

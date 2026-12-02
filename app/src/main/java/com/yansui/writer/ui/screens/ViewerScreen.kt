@@ -189,7 +189,13 @@ fun ViewerScreen(
 
     var folderGrantVersion by remember { mutableIntStateOf(0) }
     val treeUri = remember(uriString, folderGrantVersion) {
-        DocumentFolderGrants.get(context, uriString)
+        if (uriString?.startsWith("file:") == true) {
+            Uri.parse(uriString).path
+                ?.let { java.io.File(it).parentFile }
+                ?.let(Uri::fromFile)
+        } else {
+            DocumentFolderGrants.get(context, uriString)
+        }
     }
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()

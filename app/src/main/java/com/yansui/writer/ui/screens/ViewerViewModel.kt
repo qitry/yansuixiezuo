@@ -663,8 +663,12 @@ class ViewerViewModel(
     }
 
     private suspend fun readTextFromUri(uri: Uri): String? {
-        val bytes = DocumentSource.read(getApplication<Application>().contentResolver, uri)
-            ?: return null
+        val bytes = DocumentSource.read(
+            getApplication(),
+            getApplication<Application>().contentResolver,
+            uri,
+            _uiState.value.userPreferences.fileAccessPreference
+        ) ?: return null
         // The viewer never writes, so it wants the text and not the encoding that came with it.
         // Off the main thread regardless: this decodes up to MAX_FILE_BYTES.
         return withContext(Dispatchers.Default) { TextCodec.decode(bytes).text }

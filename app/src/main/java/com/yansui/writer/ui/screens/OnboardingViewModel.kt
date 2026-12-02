@@ -8,13 +8,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.yansui.writer.data.FileAccessPreference
 import com.yansui.writer.data.PreferencesRepository
+import com.yansui.writer.file.FileAccessManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 data class OnboardingUiState(
     val isSaving: Boolean = false,
@@ -27,17 +30,28 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
     private val _state = MutableStateFlow(OnboardingUiState())
     val state: StateFlow<OnboardingUiState> = _state.asStateFlow()
 
-    fun complete(treeUri: Uri, onComplete: (String) -> Unit) {
+    fun complete(
+        treeUri: Uri,
+        allowNetworkImages: Boolean,
+        fileAccessPreference: FileAccessPreference,
+        onComplete: (String) -> Unit,
+    ) {
         if (_state.value.isSaving) return
         _state.value = OnboardingUiState(isSaving = true)
         viewModelScope.launch {
-            val demoUri = withContext(Dispatchers.IO) { createDemoDocument(treeUri) }
+            val demoUri = withContext(Dispatchers.IO) {
+                createDemoDocument(treeUri, fileAccessPreference)
+            }
             if (demoUri == null) {
                 _state.value = OnboardingUiState(error = true)
                 return@launch
             }
             repository.setWorkspaceTreeUri(treeUri.toString())
+            repository.setFileAccessPreference(fileAccessPreference)
+            repository.setAllowNetworkImages(allowNetworkImages)
             repository.setOnboardingCompleted(true)
+            repository.setHomeTourCompleted(false)
+            repository.setEditorTourCompleted(false)
             repository.setCoachMarksCompleted(false)
             repository.setDemoDocumentUri(demoUri)
             _state.value = OnboardingUiState()
@@ -45,23 +59,42 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    private fun createDemoDocument(treeUri: Uri): String? = runCatching {
-        val resolver = getApplication<Application>().contentResolver
-        val rootId = DocumentsContract.getTreeDocumentId(treeUri)
-        val root = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
-        val file = DocumentsContract.createDocument(
-            resolver,
-            root,
-            "text/markdown",
-            "燕随写作演示.md"
-        ) ?: return@runCatching null
-        resolver.openOutputStream(file)?.use { output ->
-            output.write(DEMO_MARKDOWN.toByteArray(Charsets.UTF_8))
-        } ?: return@runCatching null
-        file.toString()
-    }.getOrNull()
+    private suspend fun createDemoDocument(
+        treeUri: Uri,
+        preference: FileAccessPreference,
+    ): String? {
+        val context = getApplication<Application>()
+        if (treeUri.scheme == "file") {
+            val folder = treeUri.path ?: return null
+            val path = File(folder, DEMO_FILE_NAME).absolutePath
+            val written = FileAccessManager.write(
+                context,
+                path,
+                DEMO_MARKDOWN.toByteArray(Charsets.UTF_8),
+                preference
+            )
+            return if (written) Uri.fromFile(File(path)).toString() else null
+        }
+        return runCatching {
+            val resolver = context.contentResolver
+            val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+            val root = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
+            val file = DocumentsContract.createDocument(
+                resolver,
+                root,
+                "text/markdown",
+                DEMO_FILE_NAME
+            ) ?: return@runCatching null
+            resolver.openOutputStream(file)?.use { output ->
+                output.write(DEMO_MARKDOWN.toByteArray(Charsets.UTF_8))
+            } ?: return@runCatching null
+            file.toString()
+        }.getOrNull()
+    }
 
     companion object {
+        private const val DEMO_FILE_NAME = "燕随写作演示.md"
+
         private const val DEMO_MARKDOWN = """# 欢迎使用燕随写作
 
 这是一篇内置演示文档，用来展示 Markdown 的渲染效果。

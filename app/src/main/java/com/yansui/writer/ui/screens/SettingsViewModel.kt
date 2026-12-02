@@ -12,6 +12,7 @@ import com.yansui.writer.data.AppThemeModePreference
 import com.yansui.writer.data.CodeFontPreference
 import com.yansui.writer.data.CustomFontImportResult
 import com.yansui.writer.data.CustomFontSlot
+import com.yansui.writer.data.FileAccessPreference
 import com.yansui.writer.data.CustomFontStore
 import com.yansui.writer.data.PreferencesRepository
 import com.yansui.writer.data.ReadingFontPreference
@@ -72,6 +73,16 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun setWorkspace(uri: Uri) {
         viewModelScope.launch { repository.setWorkspaceTreeUri(uri.toString()) }
+    }
+
+    fun setWorkspacePath(path: String) {
+        viewModelScope.launch {
+            repository.setWorkspaceTreeUri(Uri.fromFile(java.io.File(path)).toString())
+        }
+    }
+
+    fun setFileAccessPreference(preference: FileAccessPreference) {
+        viewModelScope.launch { repository.setFileAccessPreference(preference) }
     }
 
     fun clearWorkspace() {

@@ -1,34 +1,27 @@
 package com.yansui.writer.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yansui.writer.R
+import com.yansui.writer.ui.expressive.CollapsingLargeTopBar
+import com.yansui.writer.ui.expressive.ExternalLinkRow
+import com.yansui.writer.ui.expressive.SectionHeader
+import com.yansui.writer.ui.expressive.SegmentPosition
+import com.yansui.writer.ui.expressive.SegmentedGroup
+import com.yansui.writer.ui.expressive.rememberExpressiveScrollBehavior
 
 private data class Acknowledgement(
     val name: String,
@@ -37,13 +30,14 @@ private data class Acknowledgement(
     val url: String,
 )
 
+private val ownProject = Acknowledgement(
+    name = "燕随写作（本应用）",
+    description = "本地优先的 Markdown 阅读与写作应用。源码、构建脚本与完整许可见仓库。",
+    license = "GNU General Public License v3.0",
+    url = "https://github.com/qitry/yansuixiezuo",
+)
+
 private val acknowledgements = listOf(
-    Acknowledgement(
-        name = "燕随写作",
-        description = "本地优先的 Markdown 阅读与写作应用",
-        license = "GNU General Public License v3.0",
-        url = "https://github.com/qitry/yansuixiezuo/blob/main/LICENSE",
-    ),
     Acknowledgement(
         name = "MarkReader",
         description = "燕随写作的上游项目与渲染器来源",
@@ -110,36 +104,35 @@ private val acknowledgements = listOf(
         license = "ISC",
         url = "https://github.com/eemeli/yaml",
     ),
+    Acknowledgement(
+        name = "Visual Studio Code",
+        description = "Markdown 预览样式与渲染器来源",
+        license = "MIT",
+        url = "https://github.com/microsoft/vscode",
+    ),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AcknowledgementsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val uriHandler = LocalUriHandler.current
+    val scrollBehavior = rememberExpressiveScrollBehavior()
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.acknowledgements_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back)
-                        )
-                    }
-                }
+            CollapsingLargeTopBar(
+                title = stringResource(R.string.acknowledgements_title),
+                scrollBehavior = scrollBehavior,
+                onNavigateBack = onNavigateBack,
+                navigateBackDescription = stringResource(R.string.action_back)
             )
         }
-    ) { paddingValues ->
+    ) { paddingValues: PaddingValues ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(paddingValues),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp)
         ) {
             item {
                 Text(
@@ -149,52 +142,47 @@ fun AcknowledgementsScreen(
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                 )
             }
-            items(acknowledgements, key = { it.name }) { item ->
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = item.name,
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Spacer(modifier = Modifier.height(3.dp))
-                                Text(
-                                    text = item.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = item.license,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.secondary,
-                                modifier = Modifier.weight(1f)
-                            )
-                            TextButton(onClick = { uriHandler.openUri(item.url) }) {
-                                Text(stringResource(R.string.acknowledgements_view))
-                            }
-                        }
+            item {
+                SectionHeader(stringResource(R.string.acknowledgements_own_section))
+                SegmentedGroup {
+                    ExternalLinkRow(
+                        position = SegmentPosition.Single,
+                        label = ownProject.name,
+                        url = ownProject.url,
+                        icon = Icons.AutoMirrored.Rounded.MenuBook,
+                        subtitle = "${ownProject.license} · ${ownProject.description}"
+                    )
+                }
+            }
+            item {
+                SectionHeader(stringResource(R.string.acknowledgements_third_party_section))
+                SegmentedGroup {
+                    acknowledgements.forEachIndexed { index, item ->
+                        ExternalLinkRow(
+                            position = when {
+                                acknowledgements.size == 1 -> SegmentPosition.Single
+                                index == 0 -> SegmentPosition.First
+                                index == acknowledgements.lastIndex -> SegmentPosition.Last
+                                else -> SegmentPosition.Middle
+                            },
+                            label = item.name,
+                            url = item.url,
+                            icon = Icons.Rounded.Code,
+                            subtitle = "${item.license} · ${item.description}"
+                        )
                     }
                 }
             }
             item {
-                TextButton(
-                    onClick = {
-                        uriHandler.openUri(
-                            "https://github.com/qitry/yansuixiezuo/blob/main/licenses/THIRD_PARTY_LICENSES.md"
-                        )
-                    },
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                ) {
-                    Text(stringResource(R.string.acknowledgements_full_licenses))
+                SectionHeader(stringResource(R.string.acknowledgements_licenses_section))
+                SegmentedGroup {
+                    ExternalLinkRow(
+                        position = SegmentPosition.Single,
+                        label = stringResource(R.string.acknowledgements_full_licenses),
+                        url = "https://github.com/qitry/yansuixiezuo/blob/main/licenses/THIRD_PARTY_LICENSES.md",
+                        icon = Icons.Rounded.Code,
+                        subtitle = stringResource(R.string.acknowledgements_full_licenses_subtitle)
+                    )
                 }
             }
         }

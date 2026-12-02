@@ -28,7 +28,9 @@ import {
     defaultKeymap,
     history,
     historyKeymap,
-    indentWithTab
+    indentWithTab,
+    redo,
+    undo
 } from "@codemirror/commands";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { openSearchPanel, searchKeymap } from "@codemirror/search";
@@ -300,6 +302,7 @@ function resolveImageUrl(url) {
     if (!url) return null;
     if (/^data:image\//i.test(url)) return url;
     if (/^content:/i.test(url)) return contentImageUrl(url);
+    if (/^file:/i.test(url)) return contentImageUrl(url);
     if (/^(?:https?:)?\/\//i.test(url)) return allowNetworkImages ? url : null;
     if (!documentPath) return null;
 
@@ -682,6 +685,14 @@ window.__yansuiEditor = {
     },
     openSearch() {
         openSearchPanel(view);
+        view.focus();
+    },
+    undo() {
+        undo(view);
+        view.focus();
+    },
+    redo() {
+        redo(view);
         view.focus();
     },
     debug() {

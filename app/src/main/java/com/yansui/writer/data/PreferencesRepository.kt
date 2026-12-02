@@ -34,6 +34,9 @@ class PreferencesRepository private constructor(private val context: Context) {
         val WORKSPACE_TREE_URI = stringPreferencesKey("workspace_tree_uri")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val COACH_MARKS_COMPLETED = booleanPreferencesKey("coach_marks_completed")
+        val HOME_TOUR_COMPLETED = booleanPreferencesKey("home_tour_completed")
+        val EDITOR_TOUR_COMPLETED = booleanPreferencesKey("editor_tour_completed")
+        val FILE_ACCESS_PREFERENCE = stringPreferencesKey("file_access_preference")
         val DEMO_DOCUMENT_URI = stringPreferencesKey("demo_document_uri")
         val FONT_SIZE = floatPreferencesKey("font_size")
         val LINE_HEIGHT = floatPreferencesKey("line_height")
@@ -77,7 +80,7 @@ class PreferencesRepository private constructor(private val context: Context) {
                     else -> ReaderThemePreference.Dark
                 }
             val readingFont = prefs[Keys.READING_FONT]?.let(::readReadingFont)
-                ?: ReadingFontPreference.LxgwWenkai
+                ?: ReadingFontPreference.HarmonyOS
             val codeFont = prefs[Keys.CODE_FONT]?.let(::readCodeFont)
                 ?: CodeFontPreference.JetBrainsMono
             val fontSize = prefs[Keys.FONT_SIZE] ?: DEFAULT_FONT_SIZE_SP
@@ -96,10 +99,17 @@ class PreferencesRepository private constructor(private val context: Context) {
                 codeFont = codeFont,
                 customReadingFontName = prefs[Keys.CUSTOM_READING_FONT_NAME],
                 customCodeFontName = prefs[Keys.CUSTOM_CODE_FONT_NAME],
-                allowNetworkImages = prefs[Keys.ALLOW_NETWORK_IMAGES] ?: false,
+                allowNetworkImages = prefs[Keys.ALLOW_NETWORK_IMAGES] ?: true,
                 workspaceTreeUri = prefs[Keys.WORKSPACE_TREE_URI],
                 onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
                 coachMarksCompleted = prefs[Keys.COACH_MARKS_COMPLETED] ?: false,
+                homeTourCompleted = prefs[Keys.HOME_TOUR_COMPLETED]
+                    ?: prefs[Keys.COACH_MARKS_COMPLETED] ?: false,
+                editorTourCompleted = prefs[Keys.EDITOR_TOUR_COMPLETED]
+                    ?: prefs[Keys.COACH_MARKS_COMPLETED] ?: false,
+                fileAccessPreference = prefs[Keys.FILE_ACCESS_PREFERENCE]
+                    ?.let { name -> runCatching { FileAccessPreference.valueOf(name) }.getOrNull() }
+                    ?: FileAccessPreference.System,
                 demoDocumentUri = prefs[Keys.DEMO_DOCUMENT_URI],
                 fontSizeSp = fontSize,
                 lineHeight = lineHeight,
@@ -174,7 +184,23 @@ class PreferencesRepository private constructor(private val context: Context) {
     }
 
     suspend fun setCoachMarksCompleted(completed: Boolean) {
-        context.dataStore.edit { it[Keys.COACH_MARKS_COMPLETED] = completed }
+        context.dataStore.edit {
+            it[Keys.COACH_MARKS_COMPLETED] = completed
+            it[Keys.HOME_TOUR_COMPLETED] = completed
+            it[Keys.EDITOR_TOUR_COMPLETED] = completed
+        }
+    }
+
+    suspend fun setHomeTourCompleted(completed: Boolean) {
+        context.dataStore.edit { it[Keys.HOME_TOUR_COMPLETED] = completed }
+    }
+
+    suspend fun setEditorTourCompleted(completed: Boolean) {
+        context.dataStore.edit { it[Keys.EDITOR_TOUR_COMPLETED] = completed }
+    }
+
+    suspend fun setFileAccessPreference(preference: FileAccessPreference) {
+        context.dataStore.edit { it[Keys.FILE_ACCESS_PREFERENCE] = preference.name }
     }
 
     suspend fun setDemoDocumentUri(uri: String?) {

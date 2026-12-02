@@ -76,8 +76,19 @@ class RecentFilesRepository private constructor(private val context: Context) {
     }
 
     private fun hasPersistedReadPermission(uriString: String): Boolean {
-        return context.contentResolver.persistedUriPermissions.any {
-            it.isReadPermission && it.uri.toString() == uriString
+        val uri = Uri.parse(uriString)
+        // A path opened through the all-files/root backend has no SAF grant to check. Do not
+        // probe with java.io.File: a root-only path is invisible to this process but still
+        // reachable through FileAccessManager when the user reopens it.
+        if (uri.scheme == "file") {
+            return !uri.path.isNullOrBlank()
+        }
+        return context.contentResolver.persistedUriPermissions.any { grant ->
+            if (!grant.isReadPermission) return@any false
+            val granted = grant.uri.toString()
+            // A document built with `buildDocumentUriUsingTree` inherits the tree's grant;
+            // the document URI itself never appears in persistedUriPermissions.
+            granted == uriString || uriString.startsWith("$granted/document/")
         }
     }
 

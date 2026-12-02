@@ -1,11 +1,13 @@
 package com.yansui.writer.webview
 
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import android.util.Base64
 import android.webkit.WebResourceResponse
 import androidx.webkit.WebViewAssetLoader
 import java.io.ByteArrayInputStream
+import java.io.File
 
 /**
  * Serves images that the user selected through the system picker and whose read grant was
@@ -20,10 +22,13 @@ import java.io.ByteArrayInputStream
  * never granted gets a 404, not a provider read.
  */
 internal class ContentImageResourceHandler(
-    private val resolver: ContentResolver,
+    private val context: Context,
     private val onMiss: (String) -> Unit = {},
 ) : WebViewAssetLoader.PathHandler {
 
+    private val resolver: ContentResolver = context.contentResolver
+
+    @Suppress("ReturnCount")
     override fun handle(path: String): WebResourceResponse {
         val encoded = path.trimStart('/')
         val uri = runCatching {
@@ -34,23 +39,40 @@ internal class ContentImageResourceHandler(
             Uri.parse(String(decoded, Charsets.UTF_8))
         }.getOrNull()
 
-        if (uri == null || uri.scheme != "content") {
+        if (uri == null || (uri.scheme != "content" && uri.scheme != "file")) {
             onMiss("invalid image path")
             return notFound()
         }
-        val granted = resolver.persistedUriPermissions.any {
-            it.isReadPermission && it.uri == uri
+        val body = if (uri.scheme == "file") {
+            val file = uri.path?.let(::File)
+            val cacheRoot = runCatching { context.cacheDir.canonicalPath }.getOrNull()
+            val canonical = runCatching { file?.canonicalPath }.getOrNull()
+            if (file == null || cacheRoot == null || canonical == null ||
+                !canonical.startsWith("$cacheRoot/")
+            ) {
+                onMiss("file image outside cache: $uri")
+                return notFound()
+            }
+            runCatching { file.inputStream() }.getOrNull()
+        } else {
+            val granted = resolver.persistedUriPermissions.any {
+                it.isReadPermission && it.uri == uri
+            }
+            if (!granted) {
+                onMiss("no persisted read grant for $uri")
+                return notFound()
+            }
+            runCatching { resolver.openInputStream(uri) }.getOrNull()
         }
-        if (!granted) {
-            onMiss("no persisted read grant for $uri")
-            return notFound()
-        }
-        val body = runCatching { resolver.openInputStream(uri) }.getOrNull()
         if (body == null) {
             onMiss("unreadable content image $uri")
             return notFound()
         }
-        val mime = runCatching { resolver.getType(uri) }.getOrNull() ?: "image/*"
+        val mime = if (uri.scheme == "file") {
+            mimeForFile(uri.path.orEmpty())
+        } else {
+            runCatching { resolver.getType(uri) }.getOrNull() ?: "image/*"
+        }
         return WebResourceResponse(
             mime,
             null,
@@ -62,6 +84,16 @@ internal class ContentImageResourceHandler(
             ),
             body,
         )
+    }
+
+    private fun mimeForFile(path: String): String = when (path.substringAfterLast('.', "").lowercase()) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "gif" -> "image/gif"
+        "webp" -> "image/webp"
+        "svg" -> "image/svg+xml"
+        "bmp" -> "image/bmp"
+        "avif" -> "image/avif"
+        else -> "image/png"
     }
 
     private fun notFound(): WebResourceResponse =

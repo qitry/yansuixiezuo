@@ -3,8 +3,11 @@ package com.yansui.writer.data
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.yansui.writer.file.FileAccessManager
+import com.yansui.writer.file.FileAccessPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.FileNotFoundException
 
 /**
@@ -38,6 +41,30 @@ object LocalImageStore {
                 } ?: return@runCatching null
             }
             "assets/$name"
+        }.getOrNull()
+    }
+
+    suspend fun importIntoPath(
+        context: Context,
+        folderPath: String,
+        sourcePath: String,
+        preference: FileAccessPreference = FileAccessPreference.System,
+    ): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val assetsPath = File(folderPath, ASSETS_DIRECTORY).absolutePath
+            if (!FileAccessManager.mkdirs(context, assetsPath, preference)) {
+                return@runCatching null
+            }
+            val source = File(sourcePath)
+            val extension = source.extension.ifBlank { "png" }
+            val name = "image-${System.currentTimeMillis()}.$extension"
+            val target = File(assetsPath, name).absolutePath
+            val bytes = FileAccessManager.read(context, sourcePath, preference)
+                ?: return@runCatching null
+            if (!FileAccessManager.write(context, target, bytes, preference)) {
+                return@runCatching null
+            }
+            "$ASSETS_DIRECTORY/$name"
         }.getOrNull()
     }
 

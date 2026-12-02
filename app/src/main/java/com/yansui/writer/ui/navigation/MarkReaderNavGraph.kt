@@ -7,6 +7,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
+import com.yansui.writer.ui.screens.AboutScreen
 import com.yansui.writer.ui.screens.AcknowledgementsScreen
 import com.yansui.writer.ui.screens.EditorScreen
 import com.yansui.writer.ui.screens.HomeScreen
@@ -68,6 +69,11 @@ fun NavGraphBuilder.markReaderNavGraph(
     composable(NavRoutes.Settings.route) {
         SettingsScreen(
             onNavigateBack = { navController.popBackStack() },
+            onOpenAbout = {
+                navController.navigate(NavRoutes.About.route) {
+                    launchSingleTop = true
+                }
+            },
             onOpenAcknowledgements = {
                 navController.navigate(NavRoutes.Acknowledgements.route) {
                     launchSingleTop = true
@@ -75,6 +81,17 @@ fun NavGraphBuilder.markReaderNavGraph(
             },
             onOpenPermissions = {
                 navController.navigate(NavRoutes.Permissions.route) {
+                    launchSingleTop = true
+                }
+            }
+        )
+    }
+
+    composable(NavRoutes.About.route) {
+        AboutScreen(
+            onNavigateBack = { navController.popBackStack() },
+            onOpenAcknowledgements = {
+                navController.navigate(NavRoutes.Acknowledgements.route) {
                     launchSingleTop = true
                 }
             }

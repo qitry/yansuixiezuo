@@ -34,6 +34,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.Redo
+import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatBold
@@ -57,8 +59,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.Scaffold
@@ -71,12 +74,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,7 +88,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -99,6 +105,7 @@ import com.yansui.writer.data.CustomFontSlot
 import com.yansui.writer.data.CustomFontStore
 import com.yansui.writer.data.DocumentFolderGrants
 import com.yansui.writer.data.LocalImageStore
+import com.yansui.writer.file.FileAccessManager
 import com.yansui.writer.file.tryTakePersistablePermission
 import com.yansui.writer.format.ReaderContent
 import com.yansui.writer.ui.resolve
@@ -106,6 +113,7 @@ import com.yansui.writer.ui.reader.WebViewPreview
 import com.yansui.writer.webview.EditorSettings
 import com.yansui.writer.webview.EditorWebViewHost
 import com.yansui.writer.webview.rendererSettingsFor
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -139,8 +147,17 @@ fun EditorScreen(
     // about the WebView this Activity built, and a new one gets to be asked again.
     var previewUnavailable by remember { mutableStateOf(false) }
     var showImageDialog by rememberSaveable { mutableStateOf(false) }
+    var showImagePathPicker by rememberSaveable { mutableStateOf(false) }
     var showEditorTour by rememberSaveable { mutableStateOf(false) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
+    val tourAnchors = remember { mutableStateMapOf<TourTarget, Rect>() }
+    val capture: (TourTarget) -> Modifier = remember(tourAnchors) {
+        { target ->
+            Modifier.onGloballyPositioned { coordinates ->
+                tourAnchors[target] = coordinates.boundsInRoot()
+            }
+        }
+    }
     // Set by choosing Save on the way out: the editor closes once that save has landed, and
     // stays open if it did not, so a failed write never takes the edits with it.
     var leaveAfterSave by rememberSaveable { mutableStateOf(false) }
@@ -152,7 +169,13 @@ fun EditorScreen(
     // per document and re-adopted when the page is reloaded.
     var folderGrantVersion by remember { mutableIntStateOf(0) }
     val treeUri = remember(uriString, folderGrantVersion) {
-        DocumentFolderGrants.get(context, uriString)
+        if (uriString?.startsWith("file:") == true) {
+            Uri.parse(uriString).path
+                ?.let { File(it).parentFile }
+                ?.let(Uri::fromFile)
+        } else {
+            DocumentFolderGrants.get(context, uriString)
+        }
     }
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -186,9 +209,20 @@ fun EditorScreen(
                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
             val folderTree = DocumentFolderGrants.get(context, uriString)
+            val pathFolder = uriString
+                ?.takeIf { it.startsWith("file:") }
+                ?.let { Uri.parse(it).path }
+                ?.let { File(it).parent }
             scope.launch {
-                val relative = folderTree?.let {
-                    LocalImageStore.importIntoFolder(context, it, uri)
+                val relative = if (pathFolder != null) {
+                    LocalImageStore.importIntoPath(
+                        context,
+                        pathFolder,
+                        uri.path.orEmpty(),
+                        uiState.userPreferences.fileAccessPreference
+                    )
+                } else {
+                    folderTree?.let { LocalImageStore.importIntoFolder(context, it, uri) }
                 }
                 withContext(Dispatchers.Main) {
                     editorHost.insertImage(
@@ -290,8 +324,14 @@ fun EditorScreen(
 
     val keyboardVisible = WindowInsets.isImeVisible
     val prefs = uiState.userPreferences
-    LaunchedEffect(prefs.coachMarksCompleted, prefs.demoDocumentUri, uriString) {
-        showEditorTour = !prefs.coachMarksCompleted &&
+    LaunchedEffect(
+        prefs.editorTourCompleted,
+        prefs.demoDocumentUri,
+        uriString,
+        uiState.isLoading
+    ) {
+        showEditorTour = !prefs.editorTourCompleted &&
+            !uiState.isLoading &&
             uriString != null &&
             uriString == prefs.demoDocumentUri
     }
@@ -343,8 +383,9 @@ fun EditorScreen(
         readerColorsFor(uiState.previewTheme, dynamicLightScheme, dynamicDarkScheme)
     }
 
+    Box(modifier = modifier.fillMaxSize()) {
     Scaffold(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         containerColor = editorColors.surface,
         // The bottom inset is handled once, by the Column below. Letting Scaffold apply
         // safeDrawing and then adding imePadding on top is what leaves a navigation-bar-sized
@@ -385,7 +426,8 @@ fun EditorScreen(
                                     showPreview()
                                 }
                             },
-                            enabled = !uiState.isLoading
+                            enabled = !uiState.isLoading,
+                            modifier = capture(TourTarget.EditorPreview)
                         ) {
                             Icon(
                                 imageVector = if (uiState.activeTab == EditorTab.Preview) {
@@ -451,6 +493,7 @@ fun EditorScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth()
+                                .then(capture(TourTarget.EditorArea))
                         )
                     } else {
                         // Preview tab
@@ -515,7 +558,10 @@ fun EditorScreen(
                                     editorHost.applyFormat(action.name)
                                 },
                                 onSearch = editorHost::openSearch,
-                                onImage = { showImageDialog = true }
+                                onImage = { showImageDialog = true },
+                                onUndo = editorHost::undo,
+                                onRedo = editorHost::redo,
+                                modifier = capture(TourTarget.EditorToolbar)
                             )
                         }
                     }
@@ -549,40 +595,93 @@ fun EditorScreen(
     }
 
     if (showEditorTour) {
-        CoachTourDialog(
+        CoachTourOverlay(
             steps = listOf(
                 TourStep(
                     stringResource(R.string.tour_editor_area_title),
-                    stringResource(R.string.tour_editor_area_body)
+                    stringResource(R.string.tour_editor_area_body),
+                    TourTarget.EditorArea
                 ),
                 TourStep(
                     stringResource(R.string.tour_editor_toolbar_title),
-                    stringResource(R.string.tour_editor_toolbar_body)
+                    stringResource(R.string.tour_editor_toolbar_body),
+                    TourTarget.EditorToolbar
                 ),
                 TourStep(
                     stringResource(R.string.tour_editor_preview_title),
-                    stringResource(R.string.tour_editor_preview_body)
+                    stringResource(R.string.tour_editor_preview_body),
+                    TourTarget.EditorPreview
                 )
             ),
+            anchors = tourAnchors,
             onFinish = {
                 showEditorTour = false
-                viewModel.completeCoachMarks()
+                viewModel.completeEditorTour()
             },
             onSkip = {
                 showEditorTour = false
-                viewModel.completeCoachMarks()
+                viewModel.completeEditorTour()
+            },
+            onStepChanged = { step ->
+                if (step.target == TourTarget.EditorToolbar) {
+                    editorHost.focus()
+                    keyboardController?.show()
+                }
             }
         )
+    }
     }
 
     if (showImageDialog) {
         EditorImageDialog(
             onDismiss = { showImageDialog = false },
             onPickLocal = { localImageLauncher.launch(arrayOf("image/*")) },
+            onPickPath = { showImagePathPicker = true },
             onAllowFolder = { folderLauncher.launch(null) },
             onInsertNetwork = { alt, url ->
                 editorHost.insertImage(alt, url)
                 showImageDialog = false
+            }
+        )
+    }
+
+    if (showImagePathPicker) {
+        PathPickerDialog(
+            mode = PathPickerMode.Image,
+            preference = uiState.userPreferences.fileAccessPreference,
+            onDismiss = { showImagePathPicker = false },
+            onSelect = { path ->
+                showImagePathPicker = false
+                showImageDialog = false
+                val preference = uiState.userPreferences.fileAccessPreference
+                val documentFolder = uriString
+                    ?.takeIf { it.startsWith("file:") }
+                    ?.let { Uri.parse(it).path }
+                    ?.let { File(it).parent }
+                val workspaceFolder = uiState.userPreferences.workspaceTreeUri
+                    ?.takeIf { it.startsWith("file:") }
+                    ?.let { Uri.parse(it).path }
+                scope.launch {
+                    val relative = (documentFolder ?: workspaceFolder)?.let { folder ->
+                        LocalImageStore.importIntoPath(context, folder, path, preference)
+                    }
+                    if (relative != null) {
+                        editorHost.insertImage("", "./$relative")
+                    } else {
+                        val bytes = FileAccessManager.read(context, path, preference)
+                        if (bytes != null) {
+                            val extension = File(path).extension.ifBlank { "png" }
+                            val cached = File(
+                                context.cacheDir,
+                                "picked-image-${System.currentTimeMillis()}.$extension"
+                            )
+                            runCatching { cached.writeBytes(bytes) }
+                                .onSuccess {
+                                    editorHost.insertImage("", Uri.fromFile(cached).toString())
+                                }
+                        }
+                    }
+                }
             }
         )
     }
@@ -592,6 +691,7 @@ fun EditorScreen(
 private fun EditorImageDialog(
     onDismiss: () -> Unit,
     onPickLocal: () -> Unit,
+    onPickPath: () -> Unit,
     onAllowFolder: () -> Unit,
     onInsertNetwork: (alt: String, url: String) -> Unit,
 ) {
@@ -607,16 +707,19 @@ private fun EditorImageDialog(
         title = { Text(stringResource(R.string.editor_image_title)) },
         text = {
             Column {
-                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
+                TabRow(
+                    selectedTabIndex = if (mode == "network") 0 else 1,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ) {
+                    Tab(
                         selected = mode == "network",
                         onClick = { mode = "network" },
-                        label = { Text(stringResource(R.string.editor_image_network)) }
+                        text = { Text(stringResource(R.string.editor_image_network)) }
                     )
-                    FilterChip(
+                    Tab(
                         selected = mode == "local",
                         onClick = { mode = "local" },
-                        label = { Text(stringResource(R.string.editor_image_local)) }
+                        text = { Text(stringResource(R.string.editor_image_local)) }
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -657,6 +760,10 @@ private fun EditorImageDialog(
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.editor_image_pick_local))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = onPickPath) {
+                        Text(stringResource(R.string.editor_image_pick_path))
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     TextButton(onClick = onAllowFolder) {
@@ -732,13 +839,16 @@ private fun FormattingToolbar(
     colors: ViewerColors,
     onFormat: (FormatAction) -> Unit,
     onSearch: () -> Unit,
-    onImage: () -> Unit
+    onImage: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Surface(
         tonalElevation = 2.dp,
         color = colors.tonalContainer,
         contentColor = colors.content,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     ) {
         Column {
             HorizontalDivider()
@@ -753,7 +863,12 @@ private fun FormattingToolbar(
                 FormatIconButton(Icons.Filled.Image, R.string.editor_insert_image) {
                     onImage()
                 }
-                FormatDivider()
+                FormatIconButton(Icons.Filled.Undo, R.string.editor_undo) {
+                    onUndo()
+                }
+                FormatIconButton(Icons.Filled.Redo, R.string.editor_redo) {
+                    onRedo()
+                }
                 FormatIconButton(Icons.Filled.FormatBold, R.string.format_bold) {
                     onFormat(FormatAction.Bold)
                 }
@@ -764,11 +879,9 @@ private fun FormattingToolbar(
                     Icons.Filled.FormatStrikethrough,
                     R.string.format_strikethrough
                 ) { onFormat(FormatAction.Strikethrough) }
-                FormatDivider()
                 FormatTextButton("H1") { onFormat(FormatAction.Heading1) }
                 FormatTextButton("H2") { onFormat(FormatAction.Heading2) }
                 FormatTextButton("H3") { onFormat(FormatAction.Heading3) }
-                FormatDivider()
                 FormatIconButton(
                     Icons.AutoMirrored.Filled.FormatListBulleted,
                     R.string.format_bullet_list
@@ -781,7 +894,6 @@ private fun FormattingToolbar(
                     Icons.Filled.HorizontalRule,
                     R.string.format_horizontal_rule
                 ) { onFormat(FormatAction.HorizontalRule) }
-                FormatDivider()
                 FormatIconButton(Icons.Filled.Code, R.string.format_inline_code) {
                     onFormat(FormatAction.InlineCode)
                 }
@@ -825,13 +937,4 @@ private fun FormatTextButton(label: String, onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun FormatDivider(modifier: Modifier = Modifier) {
-    // Horizontal padding rather than two Spacers, so this emits a single element.
-    VerticalDivider(
-        color = LocalContentColor.current.copy(alpha = 0.3f),
-        modifier = modifier
-            .padding(horizontal = 2.dp)
-            .height(24.dp)
-    )
-}
+

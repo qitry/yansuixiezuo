@@ -164,6 +164,9 @@ class EditorViewModel(
                     else -> null
                 }
             )
+            if (decoded != null) {
+                recentFilesRepository.recordOpen(uri.toString(), fileName)
+            }
         }
     }
 
@@ -174,8 +177,8 @@ class EditorViewModel(
         }
     }
 
-    fun completeCoachMarks() {
-        viewModelScope.launch { repository.setCoachMarksCompleted(true) }
+    fun completeEditorTour() {
+        viewModelScope.launch { repository.setEditorTourCompleted(true) }
     }
 
     fun onTabChanged(tab: EditorTab) {
@@ -204,9 +207,11 @@ class EditorViewModel(
         _uiState.value = _uiState.value.copy(isSaving = true, saveResult = null)
         viewModelScope.launch {
             val written = DocumentSource.write(
+                getApplication(),
                 getApplication<Application>().contentResolver,
                 uri,
-                TextCodec.encode(content, encoding)
+                TextCodec.encode(content, encoding),
+                _uiState.value.userPreferences.fileAccessPreference
             )
             _uiState.value = if (written) {
                 _uiState.value.copy(
@@ -228,9 +233,11 @@ class EditorViewModel(
         viewModelScope.launch {
             try {
                 val written = DocumentSource.write(
+                    getApplication(),
                     getApplication<Application>().contentResolver,
                     newUri,
-                    TextCodec.encode(content, encoding)
+                    TextCodec.encode(content, encoding),
+                    _uiState.value.userPreferences.fileAccessPreference
                 )
                 if (!written) {
                     _uiState.value = _uiState.value.copy(
@@ -352,7 +359,12 @@ class EditorViewModel(
     }
 
     private suspend fun readDocument(uri: Uri): DecodedText? {
-        val bytes = DocumentSource.read(getApplication<Application>().contentResolver, uri)
+        val bytes = DocumentSource.read(
+            getApplication(),
+            getApplication<Application>().contentResolver,
+            uri,
+            _uiState.value.userPreferences.fileAccessPreference
+        )
             ?: return null
         return withContext(Dispatchers.Default) { TextCodec.decode(bytes) }
     }

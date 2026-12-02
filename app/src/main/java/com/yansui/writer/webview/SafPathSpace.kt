@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.yansui.writer.file.DocumentSource
 import com.yansui.writer.file.TextCodec
+import java.io.File
 import java.io.InputStream
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -60,7 +61,11 @@ class SafPathSpace(private val resolver: ContentResolver) {
      * Does not take the URI permission — that is the picker's caller's job, and a tree may also
      * be one persisted from an earlier run.
      */
-    fun adoptTree(treeUri: Uri): String = register(Tree(resolver, treeUri))
+    fun adoptTree(treeUri: Uri): String = if (treeUri.scheme == "file") {
+        register(PathTree(File(treeUri.path.orEmpty())))
+    } else {
+        register(Tree(resolver, treeUri))
+    }
 
     /**
      * Takes a single document into the space and returns its virtual path, complete.
@@ -84,7 +89,7 @@ class SafPathSpace(private val resolver: ContentResolver) {
         // does not actually contain this document, so the candidate is read once before it is
         // trusted; a failed read drops the tree token and falls back to the single document.
         if (treeUri != null) {
-            val root = register(Tree(resolver, treeUri))
+            val root = adoptTree(treeUri)
             val candidate = "$root/$name"
             val readable = runCatching {
                 openStream(candidate)?.use { true } ?: false
@@ -213,6 +218,24 @@ class SafPathSpace(private val resolver: ContentResolver) {
                 }
             }
             return byName
+        }
+    }
+
+    /**
+     * A plain filesystem folder, for workspaces opened through the all-files or shell backends.
+     * The path is canonicalised before it is joined so `../` cannot escape the adopted root.
+     */
+    private class PathTree(private val root: File) : Source {
+        private val rootPath = runCatching { root.canonicalPath }.getOrDefault(root.absolutePath)
+
+        override fun documentUri(relativePath: String): Uri? {
+            if (relativePath.isEmpty()) return Uri.fromFile(root)
+            val candidate = File(root, relativePath)
+            val canonical = runCatching { candidate.canonicalPath }.getOrNull() ?: return null
+            if (canonical != rootPath && !canonical.startsWith("$rootPath${File.separator}")) {
+                return null
+            }
+            return Uri.fromFile(candidate)
         }
     }
 

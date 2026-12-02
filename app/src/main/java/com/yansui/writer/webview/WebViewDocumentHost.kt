@@ -180,7 +180,7 @@ class WebViewDocumentHost(
         .addPathHandler(FONT_PREFIX, FontResourceHandler(context) { miss ->
             Log.w(TAG, "no font at $miss")
         })
-        .addPathHandler(IMAGE_PREFIX, ContentImageResourceHandler(context.contentResolver) { miss ->
+        .addPathHandler(IMAGE_PREFIX, ContentImageResourceHandler(context) { miss ->
             Log.i(TAG, "no content image at $miss")
         })
         .build()

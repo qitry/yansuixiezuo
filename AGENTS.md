@@ -13,7 +13,9 @@
 - 阅读与预览：本地 WebView + `assets/renderer/`（markdown-it、highlight.js、KaTeX、Mermaid、DOMPurify）
 - 编辑器：本地 WebView + `assets/editor/`（CodeMirror 6，esbuild 打包）
 - 偏好存储：DataStore（`yansui_writer_preferences`）
-- 默认不联网；网络图片为可选功能（设置中开启）；所有内置资源本地加载
+- 网络图片默认开启，可在设置中关闭；关闭后不主动发起网络请求；所有内置资源本地加载
+- 文件访问可选 SAF、所有文件访问（MANAGE_EXTERNAL_STORAGE）、Root（`su`）或 Shizuku；默认仍为 SAF
+- 首次三页引导 + 首页/编辑器高亮式漫游引导；完成标记分别持久化（`onboarding_completed`、`home_tour_completed`、`editor_tour_completed`）
 
 ## 关键目录
 
@@ -23,6 +25,10 @@
 - `app/src/main/java/com/yansui/writer/webview/WebViewDocumentHost.kt`：阅读器/预览共用的渲染 WebView
 - `app/src/main/java/com/yansui/writer/data/CustomFontStore.kt`：自定义字体导入、校验、Compose/TextView/WebView 加载
 - `app/src/main/java/com/yansui/writer/data/DocumentFolderGrants.kt`：文档与图片文件夹（SAF tree）授权映射
+- `app/src/main/java/com/yansui/writer/file/StorageAccess.kt`：所有文件访问、Root/Shizuku shell、路径文件读写
+- `app/src/main/java/com/yansui/writer/data/WorkspaceRepository.kt`：SAF tree 与 `file://` 路径两种工作区扫描
+- `app/src/main/java/com/yansui/writer/ui/screens/CoachTourDialog.kt`：压暗 + 高亮挖孔的漫游引导
+- `app/src/main/java/com/yansui/writer/ui/screens/PathPickerDialog.kt`：所有文件访问/Root/Shizuku 的路径选择器
 - `app/src/main/assets/editor/`：CodeMirror 编辑器页面（`index.html`、`editor.css`、`editor.js`）
 - `tools/editor/`：编辑器源码与构建脚本（`./build.sh` 重新生成 `assets/editor/`）
 - `app/src/main/assets/renderer/`：阅读器渲染器（上游 vendored，修改需注意 `MANIFEST.md`）
@@ -30,7 +36,7 @@
 
 ## 字体约定
 
-- 阅读字体：霞鹜文楷（默认）、鸿蒙黑体、自定义
+- 阅读字体：鸿蒙黑体（默认）、霞鹜文楷、自定义；默认字号 14sp、行高 1.2×
 - 代码字体：JetBrains Mono（默认）、系统等宽、自定义
 - 自定义字体复制到 `filesDir/custom_fonts/{reading,code}.ttf`，不依赖 SAF 长期权限
 - WebView 通过 `/__mdr_fonts/` 提供字体；自定义字体 URL 带 `?v=<lastModified>` 规避缓存
@@ -39,8 +45,9 @@
 ## 图片访问约定
 
 - 相对图片：`ACTION_OPEN_DOCUMENT` 只授权单个文件，必须由用户通过“允许访问图片文件夹”授权所在目录；`DocumentFolderGrants` 持久化文档 URI -> tree URI 映射，`SafPathSpace.adoptDocument` 会先验证 tree 下能读到该文档
-- 网络图片：`INTERNET` 权限只为可选的“加载网络图片”开关存在，默认关闭；`WebViewDocumentHost` / `EditorWebViewHost` 在开关关闭时拦截 http(s) 子资源
-- `data:image/...` 始终可用；`content://` 绝对图片地址仍需对应 URI 权限
+- 网络图片：`INTERNET` 权限用于“加载网络图片”开关，默认开启；`WebViewDocumentHost` / `EditorWebViewHost` 在开关关闭时拦截 http(s) 子资源
+- `data:image/...` 始终可用；`content://` 绝对图片地址仍需对应 URI 权限；`file://` 图片经 `/__mdr_image/` 代理，仅允许应用缓存目录
+- 路径工作区：`WorkspaceRepository` 用 `FileAccessManager` 递归扫描；图片可复制到文档 `assets/`，无写权限时缓存到 `cacheDir` 并由图片代理提供
 
 ## 编辑器约定
 

@@ -281,7 +281,7 @@ export class MarkdownItEngine {
             if (href.startsWith('data:') || href.startsWith('mdr:')) {
                 return href;
             }
-            if (/^content:/i.test(href)) {
+            if (/^content:/i.test(href) || /^file:/i.test(href)) {
                 return CONTENT_IMAGE_PREFIX + encodeContentImageUri(href);
             }
             // Support file:// links

@@ -1,7 +1,9 @@
 package com.yansui.writer.file
 
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
+import com.yansui.writer.data.FileAccessPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -38,12 +40,31 @@ object DocumentSource {
      * stream, then a file descriptor. The last is not redundant — some providers refuse
      * `openInputStream` and allow `openFileDescriptor`.
      */
-    suspend fun read(resolver: ContentResolver, uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun read(
+        context: Context,
+        resolver: ContentResolver,
+        uri: Uri,
+        preference: FileAccessPreference = FileAccessPreference.System,
+    ): ByteArray? = withContext(Dispatchers.IO) {
         // Registered by MainActivity while it held the intent's grant. Restricted providers
         // reject reads from a ViewModel scope but allow them there, so this is the only route
         // that works for some documents. A null result means that read failed; fall through.
         ExternalFileCache.consume(uri.toString())?.await()?.let { return@withContext it }
 
+        if (uri.scheme == "file") {
+            val path = uri.path ?: return@withContext null
+            return@withContext FileAccessManager.read(context, path, preference)
+        }
+        resolver.openInputStream(uri)?.use { return@withContext readBounded(it) }
+        resolver.openFileDescriptor(uri, "r")?.use { descriptor ->
+            FileInputStream(descriptor.fileDescriptor).use { return@withContext readBounded(it) }
+        }
+        null
+    }
+
+    /** Content-URI-only overload, kept for callers that cannot reach a Context. */
+    suspend fun read(resolver: ContentResolver, uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
+        ExternalFileCache.consume(uri.toString())?.await()?.let { return@withContext it }
         resolver.openInputStream(uri)?.use { return@withContext readBounded(it) }
         resolver.openFileDescriptor(uri, "r")?.use { descriptor ->
             FileInputStream(descriptor.fileDescriptor).use { return@withContext readBounded(it) }
@@ -52,20 +73,29 @@ object DocumentSource {
     }
 
     /** True if the bytes were written. Every failure is remedied the same way — save a copy. */
-    suspend fun write(resolver: ContentResolver, uri: Uri, bytes: ByteArray): Boolean =
-        withContext(Dispatchers.IO) {
-            // A revoked grant, a deleted document, a provider that will not take a write —
-            // the caller offers Save As for all three, so they need no telling apart here.
-            try {
-                resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } != null
-            } catch (_: SecurityException) {
-                false
-            } catch (_: IOException) {
-                false
-            } catch (_: IllegalArgumentException) {
-                false
-            }
+    suspend fun write(
+        context: Context,
+        resolver: ContentResolver,
+        uri: Uri,
+        bytes: ByteArray,
+        preference: FileAccessPreference = FileAccessPreference.System,
+    ): Boolean = withContext(Dispatchers.IO) {
+        if (uri.scheme == "file") {
+            val path = uri.path ?: return@withContext false
+            return@withContext FileAccessManager.write(context, path, bytes, preference)
         }
+        // A revoked grant, a deleted document, a provider that will not take a write —
+        // the caller offers Save As for all three, so they need no telling apart here.
+        try {
+            resolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } != null
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IOException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        }
+    }
 
     /** Reads [stream] fully, giving up once more than [MAX_FILE_BYTES] have arrived. */
     fun readBounded(stream: InputStream): ByteArray {

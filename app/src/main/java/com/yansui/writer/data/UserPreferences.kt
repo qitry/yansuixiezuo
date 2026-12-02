@@ -30,19 +30,31 @@ enum class TextAlignmentPreference {
     Justified
 }
 
+/** How the app reaches files outside its own sandbox. */
+enum class FileAccessPreference {
+    /** Android's Storage Access Framework picker. */
+    System,
+    /** MANAGE_EXTERNAL_STORAGE: ordinary paths under shared storage. */
+    AllFiles,
+    /** A root shell (`su`) for paths the app cannot read directly. */
+    Root,
+    /** Shizuku's shell for paths the app cannot read directly. */
+    Shizuku
+}
+
 /**
  * The reader's typography defaults, named once because two places need them: the defaults on
  * [UserPreferences] and the fallbacks [PreferencesRepository] reads when the store holds nothing.
  */
-const val DEFAULT_FONT_SIZE_SP = 18f
-const val DEFAULT_LINE_HEIGHT = 1.6f
+const val DEFAULT_FONT_SIZE_SP = 14f
+const val DEFAULT_LINE_HEIGHT = 1.2f
 
 data class UserPreferences(
     val appThemeMode: AppThemeModePreference = AppThemeModePreference.System,
     val useDynamicColors: Boolean = true,
     val readerLightTheme: ReaderThemePreference = ReaderThemePreference.Light,
     val readerDarkTheme: ReaderThemePreference = ReaderThemePreference.Dark,
-    val readingFont: ReadingFontPreference = ReadingFontPreference.LxgwWenkai,
+    val readingFont: ReadingFontPreference = ReadingFontPreference.HarmonyOS,
     val codeFont: CodeFontPreference = CodeFontPreference.JetBrainsMono,
     /**
      * The name of the font file the user imported for reading, or null when none has been
@@ -56,13 +68,19 @@ data class UserPreferences(
      * document does not make a network request. Turning this on lets the WebView fetch `http(s)`
      * images while the setting stays enabled.
      */
-    val allowNetworkImages: Boolean = false,
-    /** SAF tree URI selected as the workspace, or null when no workspace is set. */
+    val allowNetworkImages: Boolean = true,
+    /** SAF tree URI or `file://` path selected as the workspace, or null. */
     val workspaceTreeUri: String? = null,
     /** First-run pages have been completed. */
     val onboardingCompleted: Boolean = false,
     /** The post-onboarding coach-mark tour has been completed or skipped. */
     val coachMarksCompleted: Boolean = false,
+    /** The home tour has been completed or skipped. */
+    val homeTourCompleted: Boolean = false,
+    /** The editor tour has been completed or skipped. */
+    val editorTourCompleted: Boolean = false,
+    /** The file backend the user prefers when more than one is available. */
+    val fileAccessPreference: FileAccessPreference = FileAccessPreference.System,
     /** URI of the demo document created by onboarding, used by the editor tour. */
     val demoDocumentUri: String? = null,
     val fontSizeSp: Float = DEFAULT_FONT_SIZE_SP,

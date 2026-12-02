@@ -6,8 +6,10 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import com.yansui.writer.file.DocumentType
 import com.yansui.writer.file.DocumentTypeResolver
+import com.yansui.writer.file.FileAccessManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.ArrayDeque
 
 data class WorkspaceFile(
@@ -36,11 +38,18 @@ data class WorkspaceSnapshot(
  */
 class WorkspaceRepository(context: Context) {
 
-    private val resolver: ContentResolver = context.applicationContext.contentResolver
+    private val appContext: Context = context.applicationContext
+    private val resolver: ContentResolver = appContext.contentResolver
 
     @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
-    suspend fun scan(treeUriString: String): WorkspaceSnapshot? = withContext(Dispatchers.IO) {
+    suspend fun scan(
+        treeUriString: String,
+        preference: FileAccessPreference = FileAccessPreference.System,
+    ): WorkspaceSnapshot? = withContext(Dispatchers.IO) {
         val treeUri = runCatching { Uri.parse(treeUriString) }.getOrNull() ?: return@withContext null
+        if (treeUri.scheme == "file") {
+            return@withContext scanPath(treeUri.path ?: return@withContext null, preference)
+        }
         val rootId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
             ?: return@withContext null
         val rootName = queryRootName(treeUri, rootId) ?: "工作区"
@@ -107,6 +116,57 @@ class WorkspaceRepository(context: Context) {
         WorkspaceSnapshot(
             treeUri = treeUri.toString(),
             name = rootName,
+            files = files.sortedBy { it.relativePath.lowercase() },
+            truncated = truncated,
+        )
+    }
+
+    private suspend fun scanPath(
+        rootPath: String,
+        preference: FileAccessPreference,
+    ): WorkspaceSnapshot? {
+        val root = File(rootPath)
+        if (!root.isDirectory) return null
+        val files = mutableListOf<WorkspaceFile>()
+        val queue = ArrayDeque<Pair<String, String>>()
+        val visited = HashSet<String>()
+        var truncated = false
+        queue.add(rootPath to "")
+
+        while (queue.isNotEmpty()) {
+            val (path, relative) = queue.removeFirst()
+            if (!visited.add(path)) continue
+            val entries = FileAccessManager.list(appContext, path, preference) ?: continue
+            for (entry in entries) {
+                if (files.size >= MAX_FILES) {
+                    truncated = true
+                    break
+                }
+                val childRelative = if (relative.isEmpty()) {
+                    entry.name
+                } else {
+                    "$relative/${entry.name}"
+                }
+                if (entry.isDirectory) {
+                    queue.add(entry.path to childRelative)
+                } else if (isTextFile(entry.name, null)) {
+                    files.add(
+                        WorkspaceFile(
+                            uri = Uri.fromFile(File(entry.path)).toString(),
+                            displayName = entry.name,
+                            relativePath = childRelative,
+                            lastModified = entry.lastModified,
+                            size = entry.size,
+                        )
+                    )
+                }
+            }
+            if (truncated) break
+        }
+
+        return WorkspaceSnapshot(
+            treeUri = Uri.fromFile(root).toString(),
+            name = root.name.ifBlank { rootPath },
             files = files.sortedBy { it.relativePath.lowercase() },
             truncated = truncated,
         )

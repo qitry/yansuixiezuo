@@ -88,7 +88,6 @@ import com.yansui.writer.data.ReadingFontPreference
 import com.yansui.writer.data.TextAlignmentPreference
 import com.yansui.writer.data.UserPreferences
 import com.yansui.writer.ui.expressive.ActionRow
-import com.yansui.writer.ui.expressive.AppIdentityRow
 import com.yansui.writer.ui.expressive.CollapsingLargeTopBar
 import com.yansui.writer.ui.expressive.ControlSettingsRow
 import com.yansui.writer.ui.expressive.ExternalLinkRow
@@ -266,6 +265,7 @@ private fun ReaderPreviewCard(
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAbout: () -> Unit = {},
     onOpenAcknowledgements: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(
@@ -315,6 +315,7 @@ fun SettingsScreen(
     var lineHeightDraft by rememberSaveable(preferences.lineHeight) {
         mutableFloatStateOf(preferences.lineHeight)
     }
+    var showWorkspacePathPicker by rememberSaveable { mutableStateOf(false) }
 
     val scrollBehavior = rememberExpressiveScrollBehavior()
 
@@ -467,14 +468,6 @@ fun SettingsScreen(
                         onPick = { codeFontPicker.launch(FONT_MIME_TYPES) },
                         onClear = { viewModel.clearCustomFont(CustomFontSlot.Code) }
                     )
-                    SwitchSettingsRow(
-                        position = SegmentPosition.Middle,
-                        icon = Icons.Rounded.Language,
-                        title = stringResource(R.string.settings_network_images),
-                        subtitle = stringResource(R.string.settings_network_images_subtitle),
-                        checked = preferences.allowNetworkImages,
-                        onCheckedChange = viewModel::setAllowNetworkImages
-                    )
                     SliderSettingsRow(
                         position = SegmentPosition.Middle,
                         icon = Icons.Rounded.FormatSize,
@@ -537,30 +530,35 @@ fun SettingsScreen(
                 }
             }
 
-            // ── Workspace ──────────────────────────────────────────────
+            // ── Files and permissions ─────────────────────────────────
             Column {
-                SectionHeader(stringResource(R.string.settings_section_workspace))
+                SectionHeader(stringResource(R.string.settings_section_files))
                 SegmentedGroup {
                     ControlSettingsRow(
-                        position = SegmentPosition.Single,
+                        position = SegmentPosition.First,
                         icon = Icons.Rounded.FolderOpen,
                         title = stringResource(R.string.settings_workspace),
                         subtitle = workspaceLabel
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OutlinedButton(onClick = { workspacePicker.launch(null) }) {
-                                Text(
-                                    stringResource(
-                                        if (preferences.workspaceTreeUri == null) {
-                                            R.string.settings_workspace_choose
-                                        } else {
-                                            R.string.settings_workspace_change
-                                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                OutlinedButton(onClick = { workspacePicker.launch(null) }) {
+                                    Text(
+                                        stringResource(
+                                            if (preferences.workspaceTreeUri == null) {
+                                                R.string.settings_workspace_choose
+                                            } else {
+                                                R.string.settings_workspace_change
+                                            }
+                                        )
                                     )
-                                )
+                                }
+                                TextButton(onClick = { showWorkspacePathPicker = true }) {
+                                    Text(stringResource(R.string.settings_workspace_path))
+                                }
                             }
                             if (preferences.workspaceTreeUri != null) {
                                 TextButton(onClick = viewModel::clearWorkspace) {
@@ -569,6 +567,21 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    SwitchSettingsRow(
+                        position = SegmentPosition.Middle,
+                        icon = Icons.Rounded.Language,
+                        title = stringResource(R.string.settings_network_images),
+                        subtitle = stringResource(R.string.settings_network_images_subtitle),
+                        checked = preferences.allowNetworkImages,
+                        onCheckedChange = viewModel::setAllowNetworkImages
+                    )
+                    ActionRow(
+                        position = SegmentPosition.Last,
+                        title = stringResource(R.string.settings_permissions),
+                        subtitle = stringResource(R.string.settings_permissions_subtitle),
+                        icon = Icons.Rounded.Security,
+                        onClick = onOpenPermissions
+                    )
                 }
             }
 
@@ -576,11 +589,12 @@ fun SettingsScreen(
             Column {
                 SectionHeader(stringResource(R.string.settings_section_about))
                 SegmentedGroup {
-                    ExternalLinkRow(
+                    ActionRow(
                         position = SegmentPosition.First,
-                        label = stringResource(R.string.settings_github),
-                        url = GITHUB_REPO_URL,
-                        icon = Icons.Rounded.Code
+                        title = stringResource(R.string.settings_about_app),
+                        subtitle = versionLabel,
+                        icon = Icons.AutoMirrored.Rounded.MenuBook,
+                        onClick = onOpenAbout
                     )
                     ActionRow(
                         position = SegmentPosition.Middle,
@@ -589,23 +603,27 @@ fun SettingsScreen(
                         icon = Icons.Rounded.Article,
                         onClick = onOpenAcknowledgements
                     )
-                    ActionRow(
-                        position = SegmentPosition.Middle,
-                        title = stringResource(R.string.settings_permissions),
-                        subtitle = stringResource(R.string.settings_permissions_subtitle),
-                        icon = Icons.Rounded.Security,
-                        onClick = onOpenPermissions
-                    )
-                    AppIdentityRow(
+                    ExternalLinkRow(
                         position = SegmentPosition.Last,
-                        appName = stringResource(R.string.app_name),
-                        versionLabel = versionLabel,
-                        icon = Icons.AutoMirrored.Rounded.MenuBook,
-                        tagline = stringResource(R.string.settings_app_description)
+                        label = stringResource(R.string.settings_github),
+                        url = GITHUB_REPO_URL,
+                        icon = Icons.Rounded.Code
                     )
                 }
             }
         }
+    }
+
+    if (showWorkspacePathPicker) {
+        PathPickerDialog(
+            mode = PathPickerMode.Folder,
+            preference = preferences.fileAccessPreference,
+            onDismiss = { showWorkspacePathPicker = false },
+            onSelect = { path ->
+                viewModel.setWorkspacePath(path)
+                showWorkspacePathPicker = false
+            }
+        )
     }
 }
 

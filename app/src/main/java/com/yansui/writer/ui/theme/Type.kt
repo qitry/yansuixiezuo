@@ -105,19 +105,19 @@ val DefaultTypography = Typography(
         letterSpacing = 0.1.sp,
         fontWeight = FontWeight.Medium
     ),
-    // Body — reading content (LXGW WenKai)
+    // Body — reading content (HarmonyOS Sans SC by default)
     bodyLarge = TextStyle(
-        fontFamily = ReadingFontFamily,
+        fontFamily = HarmonyOSFontFamily,
         fontSize = 18.sp,
         lineHeight = 28.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = ReadingFontFamily,
+        fontFamily = HarmonyOSFontFamily,
         fontSize = 16.sp,
         lineHeight = 24.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = ReadingFontFamily,
+        fontFamily = HarmonyOSFontFamily,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
