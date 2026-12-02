@@ -102,6 +102,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yansui.writer.R
+import com.yansui.writer.data.AppThemeModePreference
 import com.yansui.writer.data.CustomFontSlot
 import com.yansui.writer.data.CustomFontStore
 import com.yansui.writer.data.DocumentFolderGrants
