@@ -62,12 +62,14 @@ class MainActivity : ComponentActivity() {
         // ViewerViewModel already holds the content; re-running handleIntent would
         // re-read the whole file into ExternalFileCache with nothing to consume it.
         if (savedInstanceState == null) {
-            handleIntent(intent)
             freshCrash = CrashLogStore.takePendingCrash(this)
+            if (!freshCrash) handleIntent(intent)
         }
         // After the first frame, not before it. Loading the Chromium provider is main-thread work
         // and there is no reason for someone opening the app to their file list to wait for it.
-        readerHost.warmUp()
+        // After a crash, skip it: the crash screen must be able to open even when the previous
+        // failure happened while the WebView provider was warming up.
+        if (!freshCrash) readerHost.warmUp()
 
         setContent {
             val preferences by PreferencesRepository
