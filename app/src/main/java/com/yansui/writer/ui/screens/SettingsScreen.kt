@@ -160,10 +160,24 @@ private fun ReaderPreviewCard(
     val mutedColor by animateColorAsState(colors.muted, label = "previewMuted")
     val tonalColor by animateColorAsState(colors.tonalContainer, label = "previewTonal")
 
-    val readingFamily = remember(preferences.readingFont, preferences.customReadingFontName) {
+    val readingFontVersion = remember(preferences.customReadingFontName) {
+        CustomFontStore.fontFile(context, CustomFontSlot.Reading).lastModified()
+    }
+    val codeFontVersion = remember(preferences.customCodeFontName) {
+        CustomFontStore.fontFile(context, CustomFontSlot.Code).lastModified()
+    }
+    val readingFamily = remember(
+        preferences.readingFont,
+        preferences.customReadingFontName,
+        readingFontVersion
+    ) {
         preferences.readingFont.fontFamily(context)
     }
-    val codeFamily = remember(preferences.codeFont, preferences.customCodeFontName) {
+    val codeFamily = remember(
+        preferences.codeFont,
+        preferences.customCodeFontName,
+        codeFontVersion
+    ) {
         preferences.codeFont.fontFamily(context)
     }
     val textAlign = when (preferences.textAlignment) {

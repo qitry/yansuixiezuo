@@ -85,7 +85,9 @@ object CustomFontStore {
      * validated. Runs on the caller's thread; the settings view model moves it to IO.
      */
     fun import(context: Context, slot: CustomFontSlot, uri: Uri): CustomFontImportResult {
-        val displayName = queryDisplayName(context, uri) ?: slot.fileName
+        val displayName = (queryDisplayName(context, uri) ?: slot.fileName)
+            .substringBeforeLast('.')
+            .ifBlank { slot.fileName }
         val target = fontFile(context, slot)
         val temporary = File(target.parentFile, "${slot.fileName}.tmp")
         temporary.parentFile?.mkdirs()

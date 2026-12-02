@@ -209,28 +209,10 @@ fun EditorScreen(
     val keyboardVisible = WindowInsets.isImeVisible
     val prefs = uiState.userPreferences
     val placeholder = stringResource(uiState.placeholderRes)
-    // The version is part of the key so replacing a font file with the same display name
-    // changes the URL the page loads, rather than leaving the old face cached.
-    val customReadingFontVersion = remember(prefs.customReadingFontName) {
-        CustomFontStore.fontFile(context, CustomFontSlot.Reading).lastModified()
-    }
-    val customCodeFontVersion = remember(prefs.customCodeFontName) {
-        CustomFontStore.fontFile(context, CustomFontSlot.Code).lastModified()
-    }
-    val customReadingFontUrl = remember(
-        prefs.customReadingFontName,
-        prefs.readingFont,
-        customReadingFontVersion
-    ) {
-        CustomFontStore.webUrl(context, CustomFontSlot.Reading)
-    }
-    val customCodeFontUrl = remember(
-        prefs.customCodeFontName,
-        prefs.codeFont,
-        customCodeFontVersion
-    ) {
-        CustomFontStore.webUrl(context, CustomFontSlot.Code)
-    }
+    // The URL carries the file's last-modified stamp, so replacing a font file with the same
+    // display name changes the URL the page loads instead of leaving the old face cached.
+    val customReadingFontUrl = CustomFontStore.webUrl(context, CustomFontSlot.Reading)
+    val customCodeFontUrl = CustomFontStore.webUrl(context, CustomFontSlot.Code)
     val editorSettings = remember(
         prefs,
         uiState.isPreviewDark,
