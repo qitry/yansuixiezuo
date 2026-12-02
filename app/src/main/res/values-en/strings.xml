@@ -123,6 +123,7 @@
     <string name="editor_error_file_too_large">This file is too large to edit.</string>
     <string name="editor_error_read_failed">Unable to read file.</string>
     <string name="editor_more_options">More options</string>
+    <string name="editor_insert_image">Insert image</string>
     <string name="editor_image_title">Insert image</string>
     <string name="editor_image_network">Network image</string>
     <string name="editor_image_local">Local image</string>
@@ -165,7 +166,7 @@
     <string name="onboarding_page_home_body">YanSui Writer is a local-first Markdown reader and writer. Open a file, write what is on your mind, and leave the rest to it.</string>
     <string name="onboarding_page_permission_eyebrow">Permissions</string>
     <string name="onboarding_page_permission_title">Only what is actually needed</string>
-    <string name="onboarding_page_permission_body">Files are opened through Android's system picker, so broad storage permission is not required. Network images are optional and off by default; the app does not go online on its own.</string>
+    <string name="onboarding_page_permission_body">Files are opened through Android’s system picker, so broad storage permission is not required. Network images are optional and off by default; the app does not go online on its own.</string>
     <string name="onboarding_page_workspace_eyebrow">Workspace</string>
     <string name="onboarding_page_workspace_title">Choose a writing space</string>
     <string name="onboarding_page_workspace_body">The workspace is where new files are saved and where the home screen lists text files. Pick the folder that contains your writing; nested folders are supported.</string>

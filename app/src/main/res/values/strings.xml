@@ -122,6 +122,7 @@
     <string name="editor_error_file_too_large">文件过大，无法编辑。</string>
     <string name="editor_error_read_failed">无法读取文件。</string>
     <string name="editor_more_options">更多选项</string>
+    <string name="editor_insert_image">插入图片</string>
     <string name="editor_image_title">插入图片</string>
     <string name="editor_image_network">网络图片</string>
     <string name="editor_image_local">本地图片</string>

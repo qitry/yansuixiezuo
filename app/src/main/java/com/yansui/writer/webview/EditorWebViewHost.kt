@@ -103,7 +103,12 @@ class EditorWebViewHost(
         allowNetworkImages = settings.allowNetworkImages
         scope.launch(Dispatchers.Main) {
             webView.setBackgroundColor(
-                if (settings.dark) DARK_BACKGROUND else LIGHT_BACKGROUND
+                when (settings.theme) {
+                    ReaderThemePreference.Dark,
+                    ReaderThemePreference.Amoled -> DARK_BACKGROUND
+                    ReaderThemePreference.Sepia -> SEPIA_BACKGROUND
+                    ReaderThemePreference.Light -> LIGHT_BACKGROUND
+                }
             )
             if (!awaitReady()) return@launch
             call("setSettings", settings.toJson())
@@ -323,5 +328,6 @@ class EditorWebViewHost(
 
         val LIGHT_BACKGROUND = Color.WHITE
         val DARK_BACKGROUND = Color.rgb(31, 31, 31)
+        val SEPIA_BACKGROUND = Color.rgb(244, 236, 216)
     }
 }
