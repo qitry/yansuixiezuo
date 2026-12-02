@@ -50,12 +50,15 @@
 - Markdown 高亮、代码块高亮、图片 widget 均在 `assets/editor/editor.js` 内实现
 - 图片 widget 显示在图片语法行下方，源码保持可编辑
 
-## 构建
+## 构建与发布
 
 本机为 aarch64，官方 Android build-tools 无 Linux ARM64 版本，因此**不要在本机跑 Gradle**。构建统一走 GitHub Actions：
 
 - `.github/workflows/build-apk.yml`：手动触发或 push 到 main，构建 debug APK 并上传 artifact
-- 下载：先 `gh api repos/qitry/yansuixiezuo/actions/runs/<run-id>/artifacts` 取 `archive_download_url`，
+- `.github/workflows/release.yml`：push `v*` tag 时构建**发行签名**的 release APK，并创建 GitHub Release
+- 发行签名使用 GitHub Secrets：`KEYSTORE_FILE`（base64 PKCS12）、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`；工作流设置 `KEYSTORE_TYPE=PKCS12`
+- 签名文件本地备份在 `/home/YanSui/Project/.yansuixiezuo-signing/`，**不要提交到仓库或外传**
+- 下载 artifact：先 `gh api repos/qitry/yansuixiezuo/actions/runs/<run-id>/artifacts` 取 `archive_download_url`，
   再 `gh api <archive_download_url> > artifact.zip`（当前 gh 版本的 `gh run download` 可能报 path traversal）
 
 ## 上游关系

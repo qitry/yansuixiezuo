@@ -23,6 +23,8 @@ val releaseStoreFile: File? = when {
 val releaseStorePassword: String? = keystoreProperties["storePassword"] as? String ?: System.getenv("KEYSTORE_PASSWORD")
 val releaseKeyAlias: String? = keystoreProperties["keyAlias"] as? String ?: System.getenv("KEY_ALIAS")
 val releaseKeyPassword: String? = keystoreProperties["keyPassword"] as? String ?: System.getenv("KEY_PASSWORD")
+val releaseStoreType: String =
+    keystoreProperties["storeType"] as? String ?: System.getenv("KEYSTORE_TYPE") ?: "JKS"
 
 android {
     namespace = "com.yansui.writer"
@@ -32,8 +34,8 @@ android {
         applicationId = "com.yansui.writer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -51,6 +53,7 @@ android {
                 storePassword = releaseStorePassword
                 keyAlias = releaseKeyAlias
                 keyPassword = releaseKeyPassword
+                storeType = releaseStoreType
             }
         }
     }

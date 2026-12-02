@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.FormatListNumbered
@@ -43,6 +44,7 @@ import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,14 +55,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -207,6 +207,16 @@ fun EditorScreen(
         }
     }
 
+    fun showPreview() {
+        keyboardController?.hide()
+        // The page's change report is debounced; sync it before the preview renders, or the
+        // preview shows the previous keystroke.
+        editorHost.requestText { text ->
+            if (text != null && text != uiState.text) viewModel.onTextChanged(text)
+            viewModel.onTabChanged(EditorTab.Preview)
+        }
+    }
+
     LaunchedEffect(uiState.saveResult) {
         when (uiState.saveResult) {
             is SaveResult.Success -> {
@@ -297,6 +307,33 @@ fun EditorScreen(
                     }
                 },
                 actions = {
+                    if (uiState.capabilities.hasEditorPreview) {
+                        IconButton(
+                            onClick = {
+                                if (uiState.activeTab == EditorTab.Preview) {
+                                    viewModel.onTabChanged(EditorTab.Edit)
+                                } else {
+                                    showPreview()
+                                }
+                            },
+                            enabled = !uiState.isLoading
+                        ) {
+                            Icon(
+                                imageVector = if (uiState.activeTab == EditorTab.Preview) {
+                                    Icons.Filled.Edit
+                                } else {
+                                    Icons.Filled.Visibility
+                                },
+                                contentDescription = stringResource(
+                                    if (uiState.activeTab == EditorTab.Preview) {
+                                        R.string.editor_tab_edit
+                                    } else {
+                                        R.string.editor_tab_preview
+                                    }
+                                )
+                            )
+                        }
+                    }
                     Box {
                         IconButton(onClick = { folderMenuExpanded = true }) {
                             Icon(
@@ -360,42 +397,6 @@ fun EditorScreen(
                     }
                 }
                 else -> {
-                    if (uiState.capabilities.hasEditorPreview) {
-                        PrimaryTabRow(selectedTabIndex = if (uiState.activeTab == EditorTab.Edit) 0 else 1) {
-                            Tab(
-                                selected = uiState.activeTab == EditorTab.Edit,
-                                onClick = { viewModel.onTabChanged(EditorTab.Edit) }
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.editor_tab_edit),
-                                    modifier = Modifier.padding(vertical = 12.dp),
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
-                            Tab(
-                                selected = uiState.activeTab == EditorTab.Preview,
-                                onClick = {
-                                    keyboardController?.hide()
-                                    // The page's change report is debounced; sync it before
-                                    // the preview renders, or the preview shows the previous
-                                    // keystroke.
-                                    editorHost.requestText { text ->
-                                        if (text != null && text != uiState.text) {
-                                            viewModel.onTextChanged(text)
-                                        }
-                                        viewModel.onTabChanged(EditorTab.Preview)
-                                    }
-                                }
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.editor_tab_preview),
-                                    modifier = Modifier.padding(vertical = 12.dp),
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
-                        }
-                    }
-
                     val showEdit = !uiState.capabilities.hasEditorPreview ||
                         uiState.activeTab == EditorTab.Edit
 
