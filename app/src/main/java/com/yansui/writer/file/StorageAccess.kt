@@ -159,7 +159,6 @@ object StorageAccess {
     }
 
     internal suspend fun shellRead(
-        context: Context,
         path: String,
         useRoot: Boolean,
     ): ByteArray? = withContext(Dispatchers.IO) {
@@ -189,7 +188,6 @@ object StorageAccess {
     }
 
     internal suspend fun shellList(
-        context: Context,
         path: String,
         useRoot: Boolean,
     ): List<PathEntry>? = withContext(Dispatchers.IO) {
@@ -205,7 +203,6 @@ object StorageAccess {
     }
 
     internal suspend fun shellMkdirs(
-        context: Context,
         path: String,
         useRoot: Boolean,
     ): Boolean = withContext(Dispatchers.IO) {
@@ -339,13 +336,13 @@ object FileAccessManager {
             StorageAccess.listDirect(path)?.let { return it }
         }
         if (preference == FileAccessPreference.Shizuku) {
-            StorageAccess.shellList(context, path, useRoot = false)?.let { return it }
+            StorageAccess.shellList(path, useRoot = false)?.let { return it }
         }
         if (preference != FileAccessPreference.Root && StorageAccess.hasShizukuPermission()) {
-            StorageAccess.shellList(context, path, useRoot = false)?.let { return it }
+            StorageAccess.shellList(path, useRoot = false)?.let { return it }
         }
         if (preference != FileAccessPreference.Shizuku && StorageAccess.hasRoot()) {
-            StorageAccess.shellList(context, path, useRoot = true)?.let { return it }
+            StorageAccess.shellList(path, useRoot = true)?.let { return it }
         }
         return null
     }
@@ -359,13 +356,13 @@ object FileAccessManager {
             StorageAccess.readDirect(path)?.let { return it }
         }
         if (preference == FileAccessPreference.Shizuku) {
-            StorageAccess.shellRead(context, path, useRoot = false)?.let { return it }
+            StorageAccess.shellRead(path, useRoot = false)?.let { return it }
         }
         if (preference != FileAccessPreference.Root && StorageAccess.hasShizukuPermission()) {
-            StorageAccess.shellRead(context, path, useRoot = false)?.let { return it }
+            StorageAccess.shellRead(path, useRoot = false)?.let { return it }
         }
         if (preference != FileAccessPreference.Shizuku && StorageAccess.hasRoot()) {
-            StorageAccess.shellRead(context, path, useRoot = true)?.let { return it }
+            StorageAccess.shellRead(path, useRoot = true)?.let { return it }
         }
         return null
     }
@@ -404,13 +401,13 @@ object FileAccessManager {
             if (StorageAccess.mkdirsDirect(path)) return true
         }
         if (preference == FileAccessPreference.Shizuku) {
-            if (StorageAccess.shellMkdirs(context, path, useRoot = false)) return true
+            if (StorageAccess.shellMkdirs(path, useRoot = false)) return true
         }
         if (preference != FileAccessPreference.Root && StorageAccess.hasShizukuPermission()) {
-            if (StorageAccess.shellMkdirs(context, path, useRoot = false)) return true
+            if (StorageAccess.shellMkdirs(path, useRoot = false)) return true
         }
         if (preference != FileAccessPreference.Shizuku && StorageAccess.hasRoot()) {
-            if (StorageAccess.shellMkdirs(context, path, useRoot = true)) return true
+            if (StorageAccess.shellMkdirs(path, useRoot = true)) return true
         }
         return false
     }
