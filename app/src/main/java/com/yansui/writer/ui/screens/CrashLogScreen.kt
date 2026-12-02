@@ -61,6 +61,7 @@ fun CrashLogScreen(
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val shareLabel = stringResource(R.string.crash_log_share)
     val scrollBehavior = rememberExpressiveScrollBehavior()
     var refresh by remember { mutableIntStateOf(0) }
     val logs by produceState<List<CrashLog>>(initialValue = emptyList(), refresh) {
@@ -123,12 +124,7 @@ fun CrashLogScreen(
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, log.content)
                             }
-                            context.startActivity(
-                                Intent.createChooser(
-                                    intent,
-                                    context.getString(R.string.crash_log_share)
-                                )
-                            )
+                            context.startActivity(Intent.createChooser(intent, shareLabel))
                         }
                     )
                 }
