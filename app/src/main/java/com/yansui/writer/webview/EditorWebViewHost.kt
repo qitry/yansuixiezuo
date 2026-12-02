@@ -120,16 +120,16 @@ class EditorWebViewHost(
      * The callback always runs, with an empty string when the page is not usable — the caller
      * is a save path and a silent no-answer would leave the save button spinning.
      */
-    fun requestText(onText: (String) -> Unit) {
+    fun requestText(onText: (String?) -> Unit) {
         scope.launch(Dispatchers.Main) {
             if (!awaitReady()) {
-                onText("")
+                onText(null)
                 return@launch
             }
             webView.evaluateJavascript("window.__yansuiEditor.getText()") { value ->
                 val text = runCatching {
                     JSONTokener(value).nextValue() as? String
-                }.getOrNull().orEmpty()
+                }.getOrNull()
                 onText(text)
             }
         }

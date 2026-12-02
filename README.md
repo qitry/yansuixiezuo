@@ -1,145 +1,82 @@
-# MarkReader
+# 燕随写作
 
-<p align="center">
-  <a href="https://github.com/usamaiqb/mark-reader/actions/workflows/ci.yml"><img src="https://github.com/usamaiqb/mark-reader/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/usamaiqb/mark-reader/releases"><img src="https://img.shields.io/github/downloads/usamaiqb/mark-reader/total?logo=github&logoColor=white&label=Downloads" alt="Downloads" /></a>
-  <a href="https://f-droid.org/packages/com.markreader/"><img src="https://img.shields.io/f-droid/v/com.markreader?logo=fdroid&logoColor=white&label=F-Droid" alt="F-Droid" /></a>
-  <a href="https://www.gnu.org/licenses/gpl-3.0"><img src="https://img.shields.io/badge/License-GPLv3-blue.svg" alt="License: GPL v3" /></a>
-</p>
+一款本地优先的 Markdown 阅读与写作应用。基于 [MarkReader](https://github.com/usamaiqb/mark-reader) 改造，保留其渲染器和隐私设计，加入中文界面、中文写作字体和增强编辑器。
 
-Read Markdown and source code on your phone, rendered the way it was meant to look, with a built-in editor for your notes. No ads, no tracking, no accounts, and no internet access.
+无广告、无追踪、无账号、无网络权限。文件只在设备上读取。
 
-Also available on [desktop](https://github.com/usamaiqb/markreader-desktop).
+## 功能
 
-<p align="center">
-  <a href="https://f-droid.org/packages/com.markreader/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
-</p>
+### 阅读
 
-Download the latest APK from the [Releases](https://github.com/usamaiqb/mark-reader/releases) page.
+- Markdown 渲染，样式参考 VS Code Markdown 预览，支持表格、任务列表和围栏代码块
+- LaTeX 数学公式（KaTeX）与 Mermaid 图表
+- YAML front matter 表格展示
+- 代码块与源码文件语法高亮
+- 渲染视图与原文视图切换
+- 全文搜索与目录跳转
+- 导出 PDF / HTML，或分享源文本
 
-> GitHub, F-Droid and Google Play builds are signed with the same key. SHA-256 certificate fingerprint:
-> `1E:09:59:11:C0:34:28:52:0E:8B:60:F7:B9:DB:F4:55:BF:38:58:18:51:6D:9C:15:90:49:68:71:C8:3D:5F:89`
+### 写作
 
-## Help test on Google Play
+- 内置 CodeMirror 6 编辑器，支持 Markdown 语法高亮
+- 围栏代码块按语言高亮（JavaScript/TypeScript、Python、Java、Kotlin、C/C++、HTML/CSS、JSON、YAML、SQL、Rust、Go、PHP、Shell、Ruby 等）
+- 编辑时在图片 Markdown 原文下方直接渲染图片，原文仍可编辑
+- 格式工具栏：粗体、斜体、删除线、标题、列表、引用、代码、链接、分隔线
+- 保存与另存为
+- 编辑 / 预览双标签页
 
-We're working on getting MarkReader published on Google Play. The app is already available there in **closed testing**, and we need real users trying it out to get it fully published.
+### 字体
 
-1. Join the [Google Group](https://groups.google.com/g/mr-testers) (approval may take a few minutes)
-2. Once approved, [opt in as a tester](https://play.google.com/apps/testing/com.markreader)
-3. Install the app from Google Play and open it a few times over the next two weeks
+- 阅读字体：霞鹜文楷、鸿蒙黑体、自定义字体
+- 代码字体：JetBrains Mono、系统等宽、自定义字体
+- 自定义字体支持从系统文件选择器导入 TTF/OTF，导入后同时应用于阅读器、预览和编辑器
 
-<p align="center">
-  <a href="https://play.google.com/apps/testing/com.markreader"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play (testing)" height="80" /></a>
-</p>
+### 应用
 
-Thank you! This helps us reach far more users than F-Droid and GitHub alone.
+- 从任意文件管理器打开文件，或通过分享动作导入
+- 阅读主题：浅色、深色、AMOLED、护眼
+- Material You 动态取色，以及浅色 / 深色 / 跟随系统主题
+- 完全本地运行，文件不会离开设备
 
-## Screenshots
+## 环境要求
 
-<p align="center">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Home Screen" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="Markdown Viewer" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="Code, Math and Tables" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="200" alt="Mermaid Diagrams" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="200" alt="Table of Contents" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="200" alt="Reader Settings" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/7.png" width="200" alt="Code Viewer in Dark Theme" />
-</p>
+- Android 7.0（Nougat）或更高版本
 
-## Features
+## 构建
 
-### Reading
-
-- **Markdown rendering** - The same engine as MarkReader for desktop, styled after VS Code's Markdown preview, with tables, task lists and fenced code blocks
-- **Math and diagrams** - LaTeX math with KaTeX, and Mermaid diagrams
-- **Front matter** - YAML front matter is shown as a table above the document
-- **Syntax highlighting** - Source files and code blocks highlighted for dozens of languages, including Kotlin, Python, JavaScript, Rust, Ruby, Java, C/C++, HTML, CSS, JSON, YAML and TOML
-- **Rendered or raw** - Switch any Markdown file between its rendered view and its source
-- **Search and outline** - Find text in a document and jump between headings from the table of contents
-- **Export and share** - Export a document as PDF or HTML, or share its source
-
-### Editing
-
-- **Built-in editor** - Write notes and edit Markdown with a live preview tab
-- **Formatting toolbar** - Bold, italic, strikethrough, code, links, lists and quotes while you type
-- **Save and Save As** - Save in place, or save a copy to a new location
-- **New files** - Start a note or a file from scratch
-
-### App
-
-- **Open from anywhere** - Open files from any file manager through the standard open and share actions
-- **Reader themes** - Light, dark, AMOLED and sepia, with your choice of reading font, code font, size, line height and alignment
-- **Material You** - Material 3 with dynamic color, plus Light, Dark and System themes
-- **Fully private** - Files are read on your device and never leave it
-
-## Requirements
-
-- Android 7.0 (Nougat) or higher
-
-<details>
-<summary><h2>Permissions</h2></summary>
-
-MarkReader requests no permissions. Files are opened through Android's standard content URI system, so no storage permission is needed.
-
-MarkReader has no internet permission.
-
-</details>
-
-## Building
-
-Requires JDK 17 and the Android SDK (API 36).
+需要 JDK 21 和 Android SDK（API 36）。
 
 ```bash
-git clone https://github.com/usamaiqb/mark-reader.git
-cd mark-reader
 ./gradlew assembleDebug
 ```
 
-The APK is written to `app/build/outputs/apk/debug/`. See [CHANGELOG.md](CHANGELOG.md) for version history.
+APK 输出到 `app/build/outputs/apk/debug/`。
 
-## Translations
+本仓库的日常构建走 GitHub Actions：推送 `main` 或手动运行 **Build APK** workflow，构建完成后下载 `yansui-writer-debug` artifact。
 
-<!-- translations:start -->
-| Language | Progress |
-| --- | --- |
-| English | ████████████ 100% (source) |
-| Беларуская | ███████████░ 95% |
-| Български | ███████████░ 95% |
-| Bosanski | ███████████░ 95% |
-| Čeština | ███████████░ 95% |
-| Deutsch | ███████████░ 95% |
-| Español | ███████████░ 95% |
-| Français | ███████████░ 95% |
-| Hrvatski | ███████████░ 95% |
-| Македонски | ███████████░ 95% |
-| Polski | ███████████░ 95% |
-| Português (Brasil) | ███████████░ 95% |
-| Русский | ███████████░ 95% |
-| Slovenčina | ███████████░ 95% |
-| Slovenščina | ███████████░ 95% |
-| Српски | ███████████░ 95% |
-| Українська | ███████████░ 95% |
-<!-- translations:end -->
+## 与上游的关系
 
-Translations are welcome! Add or improve one in `app/src/main/res/values-<locale>/strings.xml` and open a pull request.
+- 上游：https://github.com/usamaiqb/mark-reader
+- 本仓库：https://github.com/qitry/mark-reader
 
-## Contributing
+渲染器（`app/src/main/assets/renderer/`）来自上游桌面版 MarkReader，尽量保持原样；本项目改动集中在中文界面、字体、CodeMirror 编辑器、图片预览和包名。
 
-Contributions are welcome. Use [Issues](https://github.com/usamaiqb/mark-reader/issues) for bugs and questions.
+## 第三方组件
 
-## Credits
-
-- [markdown-it](https://github.com/markdown-it/markdown-it) - Markdown rendering
-- [highlight.js](https://github.com/highlightjs/highlight.js) - Syntax highlighting
-- [KaTeX](https://github.com/KaTeX/KaTeX) - Math
-- [Mermaid](https://github.com/mermaid-js/mermaid) - Diagrams
-- [DOMPurify](https://github.com/cure53/DOMPurify) - HTML sanitising
+- [CodeMirror](https://codemirror.net/) - 编辑器与语法高亮
+- [markdown-it](https://github.com/markdown-it/markdown-it) - Markdown 渲染
+- [highlight.js](https://github.com/highlightjs/highlight.js) - 语法高亮
+- [KaTeX](https://github.com/KaTeX/KaTeX) - 数学公式
+- [Mermaid](https://github.com/mermaid-js/mermaid) - 图表
+- [DOMPurify](https://github.com/cure53/DOMPurify) - HTML 清理
 - [yaml](https://github.com/eemeli/yaml) - Front matter
-- [Visual Studio Code](https://github.com/microsoft/vscode) - Markdown preview styling
-- [Merriweather](https://github.com/SorkinType/Merriweather), [Merriweather Sans](https://github.com/SorkinType/Merriweather-Sans) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) - Bundled fonts
+- [Visual Studio Code](https://github.com/microsoft/vscode) - Markdown 预览样式
+- [霞鹜文楷](https://github.com/lxgw/LxgwWenKai) - 内置阅读字体
+- [HarmonyOS Sans](https://developer.harmonyos.com/) - 内置阅读字体
+- [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) - 内置代码字体
 
-License notices are in [licenses/THIRD_PARTY_LICENSES.md](licenses/THIRD_PARTY_LICENSES.md).
+完整许可说明见 [licenses/THIRD_PARTY_LICENSES.md](licenses/THIRD_PARTY_LICENSES.md)。
 
-## License
+## 许可证
 
-[GNU General Public License v3.0](LICENSE). See the [Privacy Policy](PRIVACY_POLICY.md) for how the app handles data.
+[GNU General Public License v3.0](LICENSE)。隐私说明见 [PRIVACY_POLICY.md](PRIVACY_POLICY.md)。

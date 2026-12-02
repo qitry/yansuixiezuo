@@ -5,25 +5,24 @@ the material below, which keeps its own licence.
 
 # Fonts
 
-MarkReader includes the following third-party font files in
+燕随写作 includes the following third-party font files in
 `app/src/main/res/font`.
 
-## Merriweather
+## 霞鹜文楷 Lite / LXGW WenKai Lite
 
-- Files: `merriweather_regular.ttf`, `merriweather_bold.ttf`
-- Source: https://github.com/SorkinType/Merriweather
-- License: SIL Open Font License, Version 1.1 ([full text](OFL-1.1.txt))
-- Copyright: Copyright 2020 The Merriweather Project Authors
-  (https://github.com/SorkinType/Merriweather/), with Reserved Font Name
-  "Merriweather".
+- Files: `lxgw_wenkai_regular.ttf`, `lxgw_wenkai_medium.ttf`
+- Source: https://github.com/lxgw/LxgwWenkai-Lite
+- License: SIL Open Font License, Version 1.1 ([full text](OFL-1.1-LXGWWenKai.txt))
+- Copyright: Copyright 2021-2026 LXGW and the LXGW WenKai Project Authors.
+  Derived from Fontworks' Klee One.
 
-## Merriweather Sans
+## HarmonyOS Sans SC
 
-- Files: `merriweather_sans_regular.ttf`, `merriweather_sans_bold.ttf`
-- Source: https://github.com/SorkinType/Merriweather-Sans
-- License: SIL Open Font License, Version 1.1 ([full text](OFL-1.1.txt))
-- Copyright: Copyright 2019 The Merriweather Project Authors
-  (https://github.com/SorkinType/Merriweather-Sans)
+- Files: `harmonyos_sans_sc_regular.ttf`, `harmonyos_sans_sc_bold.ttf`
+- Source: https://developer.harmonyos.com/
+- License: HarmonyOS Sans Fonts License Agreement
+  ([full text](HarmonyOS-Sans-LICENSE.txt))
+- Copyright: Copyright 2021 Huawei Device Co., Ltd.
 
 ## JetBrains Mono
 
@@ -60,6 +59,18 @@ Files: `vendor/*.js`, and `css/katex.css` for KaTeX.
 | `highlight.js` | BSD-3-Clause | Copyright (c) 2006, Ivan Sagalaev |
 | `yaml` | ISC | Copyright Eemeli Aro <eemeli@gmail.com> |
 | `DOMPurify` | Apache-2.0 | Copyright Dr.-Ing. Mario Heiderich, Cure53 |
+
+# Editor
+
+`app/src/main/assets/editor` is the CodeMirror 6 editor page and its bundled modules.
+
+| Package | License | Copyright |
+| --- | --- | --- |
+| `codemirror` and `@codemirror/*` | MIT | Copyright (c) 2018-2026 Marijn Haverbeke and contributors |
+| `@lezer/*` | MIT | Copyright (c) 2018-2026 Marijn Haverbeke and contributors |
+
+The bundle also includes language modes from `@codemirror/legacy-modes`, which are MIT
+licensed and derived from CodeMirror 5 mode authors.
 
 DOMPurify is dual-licensed Apache-2.0 or MPL-2.0, and is taken here under Apache-2.0. That
 license requires its full text to accompany the work; it is in [`APACHE-2.0.txt`](APACHE-2.0.txt)

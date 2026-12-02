@@ -1,1 +1,1 @@
-Offline Markdown reader & editor for .md notes and code, with math and diagrams
+本地 Markdown 阅读与写作，支持中文写作字体和 Markdown 高亮编辑。

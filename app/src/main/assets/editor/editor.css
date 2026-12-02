@@ -1,6 +1,51 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* 燕随写作 — editor page chrome. The document's own palette is set by editor.js. */
 
+/*
+ * The bundled faces. The editor page is served from the same origin as the reader, and
+ * FontResourceHandler serves these paths. Without these rules the CSS stacks in EditorSettings
+ * would name families the page has never declared, and the editor would silently fall back.
+ */
+@font-face {
+    font-family: "LXGW WenKai Lite";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/__mdr_fonts/lxgw_wenkai_regular.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "LXGW WenKai Lite";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("/__mdr_fonts/lxgw_wenkai_medium.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "HarmonyOS Sans SC";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/__mdr_fonts/harmonyos_sans_sc_regular.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "HarmonyOS Sans SC";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/__mdr_fonts/harmonyos_sans_sc_bold.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/__mdr_fonts/jetbrains_mono_regular.ttf") format("truetype");
+}
+
 html,
 body {
     margin: 0;

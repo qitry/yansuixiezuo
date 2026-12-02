@@ -1,21 +1,9 @@
-MarkReader is an offline Markdown reader and viewer for Android. Open any .md file or source code file and read it the way it was meant to look, then write and edit Markdown notes with the built-in editor.
+燕随写作是一款本地优先的 Markdown 阅读与写作应用。
 
-READ MARKDOWN
-• Clean rendering styled after VS Code's Markdown preview
-• Tables, task lists, math (KaTeX) and Mermaid diagrams
-• Table of contents, in-document search, and a rendered/source toggle
-• Export to PDF or HTML
+阅读：Markdown 渲染、代码高亮、LaTeX 数学公式、Mermaid 图表、全文搜索、目录跳转、PDF/HTML 导出。
 
-READ CODE
-• Syntax highlighting for dozens of languages, including Kotlin, Python, JavaScript, Rust, Java, C++, JSON and YAML
+写作：CodeMirror 编辑器、Markdown 语法高亮、代码块按语言高亮、图片在 Markdown 原文下方渲染且原文可编辑、格式工具栏、保存与另存为。
 
-WRITE NOTES
-• Markdown editor with live preview and a formatting toolbar
-• Save in place or Save As; your notes stay ordinary .md files
+字体：内置霞鹜文楷、鸿蒙黑体、JetBrains Mono，并支持从系统导入自定义阅读字体和代码字体。
 
-PRIVATE BY DESIGN
-• Works fully offline, with no internet permission
-• No ads, no tracking, no account
-• No storage permission: it opens only the files you choose
-
-Material You with dynamic color and dark mode. Free and open source (GPLv3), available in 17 languages.
+隐私：无广告、无追踪、无账号、无网络权限，文件只在设备上读取。

@@ -158,7 +158,7 @@ fun EditorScreen(
     )
 
     fun saveCurrent() {
-        editorHost.requestText { text -> viewModel.save(text) }
+        editorHost.requestText { text -> viewModel.save(text ?: uiState.text) }
     }
 
     LaunchedEffect(uiState.saveResult) {
@@ -311,7 +311,9 @@ fun EditorScreen(
                                     // the preview renders, or the preview shows the previous
                                     // keystroke.
                                     editorHost.requestText { text ->
-                                        if (text != uiState.text) viewModel.onTextChanged(text)
+                                        if (text != null && text != uiState.text) {
+                                            viewModel.onTextChanged(text)
+                                        }
                                         viewModel.onTabChanged(EditorTab.Preview)
                                     }
                                 }

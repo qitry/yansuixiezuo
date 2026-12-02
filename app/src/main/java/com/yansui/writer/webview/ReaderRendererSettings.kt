@@ -63,14 +63,14 @@ internal fun readingStack(
     customUrl: String?,
 ): String = when (font) {
     ReadingFontPreference.LxgwWenkai ->
-        "\"LXGW WenKai Lite\", \"LXGW WenKai\", \"Noto Serif CJK SC\", serif"
+        "\"LXGW WenKai Lite\", \"LXGW WenKai\", \"HarmonyOS Sans SC\", \"Noto Serif CJK SC\", serif"
     ReadingFontPreference.HarmonyOS ->
         "\"HarmonyOS Sans SC\", system-ui, \"Roboto\", \"Noto Sans\", sans-serif"
     ReadingFontPreference.Custom ->
         if (customUrl != null) {
-            "\"Yansui Custom Reading\", \"LXGW WenKai Lite\", serif"
+            "\"Yansui Custom Reading\", \"LXGW WenKai Lite\", \"HarmonyOS Sans SC\", serif"
         } else {
-            "\"LXGW WenKai Lite\", \"Noto Serif CJK SC\", serif"
+            "\"LXGW WenKai Lite\", \"HarmonyOS Sans SC\", \"Noto Serif CJK SC\", serif"
         }
 }
 
