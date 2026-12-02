@@ -8,12 +8,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.yansui.writer.data.AppThemeModePreference
@@ -67,20 +70,24 @@ class MainActivity : ComponentActivity() {
             val preferences by PreferencesRepository
                 .getInstance(applicationContext)
                 .preferences
-                .collectAsStateWithLifecycle(initialValue = UserPreferences())
-            val customReadingFontVersion = remember(preferences.customReadingFontName) {
+                .collectAsStateWithLifecycle(initialValue = null)
+            val current = preferences
+            if (current == null) {
+                Box(modifier = Modifier.fillMaxSize())
+            } else {
+            val customReadingFontVersion = remember(current.customReadingFontName) {
                 CustomFontStore.fontFile(applicationContext, CustomFontSlot.Reading).lastModified()
             }
             val readingFontFamily = remember(
-                preferences.readingFont,
-                preferences.customReadingFontName,
+                current.readingFont,
+                current.customReadingFontName,
                 customReadingFontVersion
             ) {
-                resolveReadingFontFamily(applicationContext, preferences.readingFont)
+                resolveReadingFontFamily(applicationContext, current.readingFont)
             }
             MarkReaderTheme(
-                theme = preferences.appThemeMode.toAppTheme(),
-                dynamicColor = preferences.useDynamicColors,
+                theme = current.appThemeMode.toAppTheme(),
+                dynamicColor = current.useDynamicColors,
                 readingFontFamily = readingFontFamily
             ) {
                 CompositionLocalProvider(LocalReaderHostHolder provides readerHost) {
@@ -88,9 +95,10 @@ class MainActivity : ComponentActivity() {
                         externalUri = externalUri,
                         launchedExternally = launchedExternally,
                         externalUriNonce = externalUriNonce,
-                        onboardingCompleted = preferences.onboardingCompleted
+                        onboardingCompleted = current.onboardingCompleted
                     )
                 }
+            }
             }
         }
     }
