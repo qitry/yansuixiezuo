@@ -30,6 +30,7 @@ class PreferencesRepository private constructor(private val context: Context) {
         val CODE_FONT = stringPreferencesKey("code_font")
         val CUSTOM_READING_FONT_NAME = stringPreferencesKey("custom_reading_font_name")
         val CUSTOM_CODE_FONT_NAME = stringPreferencesKey("custom_code_font_name")
+        val ALLOW_NETWORK_IMAGES = booleanPreferencesKey("allow_network_images")
         val FONT_SIZE = floatPreferencesKey("font_size")
         val LINE_HEIGHT = floatPreferencesKey("line_height")
         val TEXT_ALIGNMENT = stringPreferencesKey("text_alignment")
@@ -91,6 +92,7 @@ class PreferencesRepository private constructor(private val context: Context) {
                 codeFont = codeFont,
                 customReadingFontName = prefs[Keys.CUSTOM_READING_FONT_NAME],
                 customCodeFontName = prefs[Keys.CUSTOM_CODE_FONT_NAME],
+                allowNetworkImages = prefs[Keys.ALLOW_NETWORK_IMAGES] ?: false,
                 fontSizeSp = fontSize,
                 lineHeight = lineHeight,
                 textAlignment = alignment
@@ -143,6 +145,10 @@ class PreferencesRepository private constructor(private val context: Context) {
                 it[Keys.CUSTOM_CODE_FONT_NAME] = name
             }
         }
+    }
+
+    suspend fun setAllowNetworkImages(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.ALLOW_NETWORK_IMAGES] = enabled }
     }
 
     suspend fun setFontSize(sizeSp: Float) {

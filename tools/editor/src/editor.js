@@ -6,7 +6,7 @@
  * handful of formatting commands, and the typography settings. Keeping that boundary narrow is
  * what makes the editor replaceable without touching the reader.
  */
-import { Compartment, EditorState, StateField } from "@codemirror/state";
+import { Compartment, EditorState, StateEffect, StateField } from "@codemirror/state";
 import {
     Decoration,
     EditorView,
@@ -61,6 +61,9 @@ let documentPath = null;
 let suppressChange = false;
 let changeTimer = null;
 let currentSettings = null;
+let allowNetworkImages = false;
+
+const refreshImages = StateEffect.define();
 
 function languageOf(support) {
     return support?.language ?? support;
@@ -162,20 +165,26 @@ const blockDecorations = StateField.define({
         return buildBlockDecorations(state);
     },
     update(value, transaction) {
-        return transaction.docChanged ? buildBlockDecorations(transaction.state) : value;
+        if (transaction.docChanged || transaction.effects.some(effect => effect.is(refreshImages))) {
+            return buildBlockDecorations(transaction.state);
+        }
+        return value;
     },
     provide: field => EditorView.decorations.from(field)
 });
 
 class ImageWidget extends WidgetType {
-    constructor(alt, source) {
+    constructor(alt, source, blockedRemote = false) {
         super();
         this.alt = alt;
         this.source = source;
+        this.blockedRemote = blockedRemote;
     }
 
     eq(other) {
-        return other.alt === this.alt && other.source === this.source;
+        return other.alt === this.alt &&
+            other.source === this.source &&
+            other.blockedRemote === this.blockedRemote;
     }
 
     toDOM() {
@@ -183,7 +192,9 @@ class ImageWidget extends WidgetType {
         wrap.className = "cm-image-block";
         if (!this.source) {
             wrap.classList.add("cm-image-missing");
-            wrap.textContent = this.alt || "图片无法显示";
+            wrap.textContent = this.blockedRemote
+                ? "网络图片未加载（可在设置中开启）"
+                : (this.alt || "图片无法显示");
             return wrap;
         }
         const image = document.createElement("img");
@@ -237,9 +248,11 @@ function buildBlockDecorations(state) {
         if (!url) continue;
         seenImageLines.add(lineNumber);
         const line = state.doc.line(lineNumber + 1);
+        const source = resolveImageUrl(url);
+        const blockedRemote = /^https?:/i.test(url) && !source;
         decorations.push(
             Decoration.widget({
-                widget: new ImageWidget(match[1], resolveImageUrl(url)),
+                widget: new ImageWidget(match[1], source, blockedRemote),
                 block: true,
                 side: 1
             }).range(line.to)
@@ -271,12 +284,12 @@ function findCodeRanges(text) {
 /**
  * Turns an image reference into a URL the WebView can fetch. Relative paths use the same SAF
  * virtual space the reader uses, so `./assets/pic.png` resolves beside the open document.
- * Remote URLs are deliberately left unresolved: the app has no INTERNET permission.
+ * Remote URLs only resolve when the reader has opted into network images.
  */
 function resolveImageUrl(url) {
     if (!url) return null;
     if (/^data:image\//i.test(url)) return url;
-    if (/^(?:[a-z]+:)?\/\//i.test(url)) return null;
+    if (/^(?:https?:)?\/\//i.test(url)) return allowNetworkImages ? url : null;
     if (!documentPath) return null;
 
     const base = documentPath.substring(0, documentPath.lastIndexOf("/") + 1);
@@ -568,13 +581,16 @@ function applyFormat(action) {
 
 function applySettings(settings) {
     currentSettings = settings;
+    const networkChanged = allowNetworkImages !== Boolean(settings.allowNetworkImages);
+    allowNetworkImages = Boolean(settings.allowNetworkImages);
     const dark = applyPalette(Boolean(settings.dark));
     view.dispatch({
         effects: [
             themeCompartment.reconfigure(editorTheme(dark)),
             placeholderCompartment.reconfigure(
                 placeholder(settings.placeholder || "开始写 Markdown…")
-            )
+            ),
+            ...(networkChanged ? [refreshImages.of(null)] : [])
         ]
     });
     setTypography(settings);

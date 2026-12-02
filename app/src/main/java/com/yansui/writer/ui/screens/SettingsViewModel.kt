@@ -66,6 +66,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { repository.setCodeFont(font) }
     }
 
+    fun setAllowNetworkImages(enabled: Boolean) {
+        viewModelScope.launch { repository.setAllowNetworkImages(enabled) }
+    }
+
     fun setFontSize(sizeSp: Float) {
         viewModelScope.launch { repository.setFontSize(sizeSp) }
     }

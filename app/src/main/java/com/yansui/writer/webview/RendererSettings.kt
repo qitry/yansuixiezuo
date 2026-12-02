@@ -49,10 +49,13 @@ data class RendererSettings(
      */
     val customReadingFontUrl: String? = null,
     val customCodeFontUrl: String? = null,
+    /** Opt-in; the WebView client blocks remote image requests while this is false. */
+    val allowNetworkImages: Boolean = false,
 ) {
     internal fun toJson(): JSONObject = JSONObject().apply {
         put("theme", theme.wire)
         put("wordWrap", wordWrap)
+        put("allowNetworkImages", allowNetworkImages)
         fontSize?.let { put("fontSize", it) }
         lineHeight?.let { put("lineHeight", it) }
         fontFamily?.let { put("fontFamily", it) }

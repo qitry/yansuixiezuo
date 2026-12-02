@@ -195,4 +195,6 @@
     <string name="settings_custom_font_failed">Unable to import the font file.</string>
     <string name="settings_custom_font_too_large">The font file is too large (max %1$s MB).</string>
     <string name="settings_custom_font_invalid">This font file could not be parsed.</string>
+    <string name="settings_network_images">Load network images</string>
+    <string name="settings_network_images_subtitle">Allow remote images in Markdown to load over the network (off by default)</string>
 </resources>

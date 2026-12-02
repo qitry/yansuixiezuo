@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.io.ByteArrayInputStream
 
 /**
  * The editor's WebView, separate from the reader's on purpose.
@@ -50,6 +51,9 @@ class EditorWebViewHost(
     private val pageReady = CompletableDeferred<Unit>()
     private var ready = false
     private var destroyed = false
+
+    @Volatile
+    private var allowNetworkImages = false
 
     // Before the WebView, because the first request the page makes can arrive before the
     // constructor reaches a later property.
@@ -93,6 +97,7 @@ class EditorWebViewHost(
     }
 
     fun applySettings(settings: EditorSettings) {
+        allowNetworkImages = settings.allowNetworkImages
         scope.launch(Dispatchers.Main) {
             webView.setBackgroundColor(
                 if (settings.dark) DARK_BACKGROUND else LIGHT_BACKGROUND
@@ -195,12 +200,29 @@ class EditorWebViewHost(
         }
     }
 
+    private fun isRemote(uri: Uri): Boolean = uri.scheme == "http" || uri.scheme == "https"
+
+    private fun blockedRemoteResponse(): WebResourceResponse =
+        WebResourceResponse(
+            "text/plain",
+            "utf-8",
+            HTTP_NOT_FOUND,
+            "Not Found",
+            mapOf("Cache-Control" to "no-store"),
+            ByteArrayInputStream(ByteArray(0)),
+        )
+
     private inner class EditorPageClient : WebViewClient() {
 
         override fun shouldInterceptRequest(
             view: WebView,
             request: WebResourceRequest,
-        ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+        ): WebResourceResponse? {
+            if (!allowNetworkImages && isRemote(request.url)) {
+                return blockedRemoteResponse()
+            }
+            return assetLoader.shouldInterceptRequest(request.url)
+        }
 
         override fun shouldOverrideUrlLoading(
             view: WebView,
@@ -271,6 +293,7 @@ class EditorWebViewHost(
         const val BRIDGE_NAME = "__yansuiBridge"
 
         const val READY_TIMEOUT_MS = 10_000L
+        const val HTTP_NOT_FOUND = 404
 
         val LIGHT_BACKGROUND = Color.WHITE
         val DARK_BACKGROUND = Color.rgb(31, 31, 31)

@@ -3,6 +3,7 @@ package com.yansui.writer.webview
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
@@ -26,6 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 
 /**
  * The Android implementation of the shared renderer's host contract.
@@ -125,6 +127,13 @@ class WebViewDocumentHost(
 
     private var isRendererUnavailable = false
     private var rendererWebViewVersion: String? = null
+
+    /**
+     * Remote images are blocked unless the reader's opt-in setting is on. The page's CSP allows
+     * `https:` so the setting can be toggled without rebuilding it; this flag is the actual gate.
+     */
+    @Volatile
+    private var allowNetworkImages = false
 
     /** The path last pushed into the page, so a *second* document can be recognised as one. */
     private var shownPath: String? = null
@@ -433,6 +442,7 @@ class WebViewDocumentHost(
 
     /** Applies reader settings. Safe before the first document; the page re-renders if it needs to. */
     fun applySettings(settings: RendererSettings) {
+        allowNetworkImages = settings.allowNetworkImages
         scope.launch(Dispatchers.Main) {
             pageReady.await()
             call("applyConfig", settings.toJson())
@@ -511,12 +521,29 @@ class WebViewDocumentHost(
         }
     }
 
+    private fun isRemote(uri: Uri): Boolean = uri.scheme == "http" || uri.scheme == "https"
+
+    private fun blockedRemoteResponse(): WebResourceResponse =
+        WebResourceResponse(
+            "text/plain",
+            "utf-8",
+            HTTP_NOT_FOUND,
+            "Not Found",
+            mapOf("Cache-Control" to "no-store"),
+            ByteArrayInputStream(ByteArray(0)),
+        )
+
     private inner class HostPageClient : WebViewClient() {
 
         override fun shouldInterceptRequest(
             view: WebView,
             request: WebResourceRequest,
-        ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+        ): WebResourceResponse? {
+            if (!allowNetworkImages && isRemote(request.url)) {
+                return blockedRemoteResponse()
+            }
+            return assetLoader.shouldInterceptRequest(request.url)
+        }
 
         /**
          * Nothing navigates. The page renders documents into itself, so any URL arriving here is
@@ -690,6 +717,8 @@ class WebViewDocumentHost(
         }
 
         const val TAG = "MarkReaderWebView"
+
+        const val HTTP_NOT_FOUND = 404
 
         /** [WebViewAssetLoader]'s default domain. Its `https` origin is the page's own. */
         const val ORIGIN = "https://appassets.androidplatform.net"

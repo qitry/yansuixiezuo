@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.material.icons.rounded.FormatLineSpacing
 import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.TextFields
@@ -439,6 +440,14 @@ fun SettingsScreen(
                         isImporting = customFontState.importingSlot == CustomFontSlot.Code,
                         onPick = { codeFontPicker.launch(FONT_MIME_TYPES) },
                         onClear = { viewModel.clearCustomFont(CustomFontSlot.Code) }
+                    )
+                    SwitchSettingsRow(
+                        position = SegmentPosition.Middle,
+                        icon = Icons.Rounded.Language,
+                        title = stringResource(R.string.settings_network_images),
+                        subtitle = stringResource(R.string.settings_network_images_subtitle),
+                        checked = preferences.allowNetworkImages,
+                        onCheckedChange = viewModel::setAllowNetworkImages
                     )
                     SliderSettingsRow(
                         position = SegmentPosition.Middle,

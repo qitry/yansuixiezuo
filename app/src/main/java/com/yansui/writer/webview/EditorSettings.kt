@@ -28,9 +28,11 @@ data class EditorSettings(
     val placeholder: String? = null,
     val customReadingFontUrl: String? = null,
     val customCodeFontUrl: String? = null,
+    val allowNetworkImages: Boolean = false,
 ) {
     internal fun toJson(): JSONObject = JSONObject().apply {
         put("dark", dark)
+        put("allowNetworkImages", allowNetworkImages)
         put("fontFamily", fontFamily)
         put("codeFontFamily", codeFontFamily)
         put("fontSize", fontSize)
@@ -75,6 +77,7 @@ data class EditorSettings(
                 placeholder = placeholder,
                 customReadingFontUrl = readingCustomUrl,
                 customCodeFontUrl = codeCustomUrl,
+                allowNetworkImages = preferences.allowNetworkImages,
             )
         }
     }

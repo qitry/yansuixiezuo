@@ -28,18 +28,17 @@
 
 		Read against the desktop policy in `index.html`, two directives differ:
 
-		- **`img-src` and `media-src` omit `https:`.** The app declares no `INTERNET`
-		  permission and keeps it that way, so a remote image could not load regardless — but
-		  the omission is deliberate rather than incidental: a document that can fetch a remote
-		  URL can exfiltrate through it. Remote images therefore render broken on Android and
-		  load on desktop, an accepted cross-host difference. Revisit alongside the on-device
-		  checks, not before.
+		- **Remote images are opt-in.** `img-src` admits `https:` and `http:` so a reader can
+		  turn on "load network images" without rebuilding this page, but the WebView client
+		  blocks every remote subresource unless that setting is on. The default is still a
+		  document that makes no network request.
 		- **No `mdr:` or `ipc:` origins.** This page is served by `WebViewAssetLoader` from its
 		  own origin, so document resources are same-origin (`/__mdr/…`) and `'self'` already
 		  covers them. That is also what lets `readFile` be a plain `fetch`.
 
-		`connect-src` is `'self'`, not `'none'`: `readFile` is that same-origin fetch. `'self'`
-		here is the asset-loader origin, which is intercepted on-device and reaches no network.
+		`connect-src` is `'self'` (plus the same opt-in remote origins), not `'none'`:
+		`readFile` is that same-origin fetch. `'self'` here is the asset-loader origin, which is
+		intercepted on-device and reaches no network.
 
 		`'unsafe-inline'` in `style-src` is load-bearing — KaTeX, mermaid and the renderer's own
 		affordances all set inline styles, and CSP counts a `style` attribute as inline. There
@@ -48,7 +47,7 @@
 	-->
 	<!-- Kept on one line: CSP tokenizes on whitespace, so wrapping it is legal, but a policy
 	     that silently fails to parse on some older WebView is a hole that looks like nothing. -->
-	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data:; font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none';">
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: http:; media-src 'self' data:; font-src 'self' data:; connect-src 'self' https: http:; base-uri 'none'; form-action 'none';">
 
 	<title>燕随写作</title>
 

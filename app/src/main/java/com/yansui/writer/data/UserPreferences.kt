@@ -51,6 +51,12 @@ data class UserPreferences(
      */
     val customReadingFontName: String? = null,
     val customCodeFontName: String? = null,
+    /**
+     * Opt-in. Remote images are blocked by default, because the app's promise is that opening a
+     * document does not make a network request. Turning this on lets the WebView fetch `http(s)`
+     * images while the setting stays enabled.
+     */
+    val allowNetworkImages: Boolean = false,
     val fontSizeSp: Float = DEFAULT_FONT_SIZE_SP,
     val lineHeight: Float = DEFAULT_LINE_HEIGHT,
     val textAlignment: TextAlignmentPreference = TextAlignmentPreference.Left

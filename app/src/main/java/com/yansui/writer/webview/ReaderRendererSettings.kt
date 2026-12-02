@@ -58,6 +58,7 @@ fun rendererSettingsFor(
         codeFontFamily = codeStack(preferences.codeFont, codeCustomUrl),
         customReadingFontUrl = readingCustomUrl,
         customCodeFontUrl = codeCustomUrl,
+        allowNetworkImages = preferences.allowNetworkImages,
     )
 }
 
