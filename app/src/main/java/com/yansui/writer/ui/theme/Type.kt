@@ -22,7 +22,32 @@ val CodeFontFamily = FontFamily(
     Font(R.font.jetbrains_mono_regular, weight = FontWeight.Normal)
 )
 
-val Typography = Typography(
+/**
+ * The Material type scale with the reader's chosen family applied to every body role.
+ *
+ * Titles and labels deliberately stay on the system sans: they are app chrome, not reading text.
+ * The body roles are what the settings preview, home screen, settings rows and empty states draw,
+ * and all of them used to be pinned to LXGW regardless of the stored preference.
+ */
+fun typographyFor(readingFamily: FontFamily): Typography = Typography(
+    displayLarge = DefaultTypography.displayLarge,
+    displayMedium = DefaultTypography.displayMedium,
+    displaySmall = DefaultTypography.displaySmall,
+    headlineLarge = DefaultTypography.headlineLarge,
+    headlineMedium = DefaultTypography.headlineMedium,
+    headlineSmall = DefaultTypography.headlineSmall,
+    titleLarge = DefaultTypography.titleLarge,
+    titleMedium = DefaultTypography.titleMedium,
+    titleSmall = DefaultTypography.titleSmall,
+    bodyLarge = DefaultTypography.bodyLarge.copy(fontFamily = readingFamily),
+    bodyMedium = DefaultTypography.bodyMedium.copy(fontFamily = readingFamily),
+    bodySmall = DefaultTypography.bodySmall.copy(fontFamily = readingFamily),
+    labelLarge = DefaultTypography.labelLarge,
+    labelMedium = DefaultTypography.labelMedium,
+    labelSmall = DefaultTypography.labelSmall
+)
+
+val DefaultTypography = Typography(
     // Display — hero / landing text (system sans-serif)
     displayLarge = TextStyle(
         fontSize = 57.sp,

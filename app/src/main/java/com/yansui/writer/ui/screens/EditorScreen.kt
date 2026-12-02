@@ -41,9 +41,13 @@ import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.FormatStrikethrough
 import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -65,6 +69,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,12 +90,15 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yansui.writer.R
 import com.yansui.writer.data.CustomFontSlot
 import com.yansui.writer.data.CustomFontStore
+import com.yansui.writer.data.DocumentFolderGrants
+import com.yansui.writer.file.tryTakePersistablePermission
 import com.yansui.writer.format.ReaderContent
 import com.yansui.writer.ui.resolve
 import com.yansui.writer.ui.reader.WebViewPreview
 import com.yansui.writer.webview.EditorSettings
 import com.yansui.writer.webview.EditorWebViewHost
 import com.yansui.writer.webview.rendererSettingsFor
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -120,11 +128,36 @@ fun EditorScreen(
     // Set once, by the page failing to start. Not saveable and not in the ViewModel: it is a fact
     // about the WebView this Activity built, and a new one gets to be asked again.
     var previewUnavailable by remember { mutableStateOf(false) }
+    var folderMenuExpanded by remember { mutableStateOf(false) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
     // Set by choosing Save on the way out: the editor closes once that save has landed, and
     // stays open if it did not, so a failed write never takes the edits with it.
     var leaveAfterSave by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+    val folderAccessGrantedMessage = stringResource(R.string.folder_access_granted)
+
+    // A document picked with ACTION_OPEN_DOCUMENT grants access to that file only. Relative
+    // images live beside it, so the user can grant the containing folder; the tree is remembered
+    // per document and re-adopted when the page is reloaded.
+    var folderGrantVersion by remember { mutableIntStateOf(0) }
+    val treeUri = remember(uriString, folderGrantVersion) {
+        DocumentFolderGrants.get(context, uriString)
+    }
+    val folderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { tree ->
+        if (tree != null && uriString != null) {
+            context.contentResolver.tryTakePersistablePermission(
+                tree,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+            DocumentFolderGrants.put(context, uriString, tree)
+            folderGrantVersion++
+            scope.launch {
+                snackbarHostState.showSnackbar(folderAccessGrantedMessage)
+            }
+        }
+    }
 
     val editorHost = remember(context, scope) {
         EditorWebViewHost(context, scope) { text -> viewModel.onTextChanged(text) }
@@ -136,9 +169,13 @@ fun EditorScreen(
     // Adopted once the document is loaded: the draft's path has to carry the real file name,
     // because the editor resolves the document's relative images against it.
     var documentPath by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(editorHost, uiState.isLoading) {
+    LaunchedEffect(editorHost, uiState.isLoading, treeUri) {
         if (!uiState.isLoading) {
-            val path = editorHost.adoptDocument(uriString, uiState.fileName)
+            val path = editorHost.adoptDocument(
+                uriString = uriString,
+                fileName = uiState.fileName,
+                treeUriString = treeUri?.toString()
+            )
             documentPath = path
             editorHost.showDocument(uiState.text, path)
         }
@@ -260,6 +297,30 @@ fun EditorScreen(
                     }
                 },
                 actions = {
+                    Box {
+                        IconButton(onClick = { folderMenuExpanded = true }) {
+                            Icon(
+                                Icons.Filled.MoreVert,
+                                contentDescription = stringResource(R.string.editor_more_options)
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = folderMenuExpanded,
+                            onDismissRequest = { folderMenuExpanded = false }
+                        ) {
+                            DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.FolderOpen, contentDescription = null)
+                                },
+                                text = { Text(stringResource(R.string.folder_access_title)) },
+                                enabled = uriString != null,
+                                onClick = {
+                                    folderMenuExpanded = false
+                                    folderLauncher.launch(null)
+                                }
+                            )
+                        }
+                    }
                     // In the bar rather than floating over the text, so the keyboard can
                     // never cover it.
                     IconButton(
@@ -370,6 +431,7 @@ fun EditorScreen(
                                         source = previewText.source,
                                         documentUri = uriString,
                                         fileName = uiState.fileName,
+                                        treeUri = treeUri?.toString(),
                                         settings = rendererSettingsFor(
                                             preferences = prefs,
                                             isDark = uiState.isPreviewDark,

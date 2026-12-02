@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.MoreVert
@@ -87,6 +88,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -114,6 +116,7 @@ import com.yansui.writer.R
 import com.yansui.writer.data.AppThemeModePreference
 import com.yansui.writer.data.CustomFontSlot
 import com.yansui.writer.data.CustomFontStore
+import com.yansui.writer.data.DocumentFolderGrants
 import com.yansui.writer.data.ReaderThemePreference
 import com.yansui.writer.file.OPENABLE_MIME_TYPES
 import com.yansui.writer.file.tryTakePersistablePermission
@@ -182,6 +185,27 @@ fun ViewerScreen(
     val exportScope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val haptics = LocalHapticFeedback.current
+    val folderAccessGrantedMessage = stringResource(R.string.folder_access_granted)
+
+    var folderGrantVersion by remember { mutableIntStateOf(0) }
+    val treeUri = remember(uriString, folderGrantVersion) {
+        DocumentFolderGrants.get(context, uriString)
+    }
+    val folderLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { tree ->
+        if (tree != null && !uriString.isNullOrBlank()) {
+            context.contentResolver.tryTakePersistablePermission(
+                tree,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+            DocumentFolderGrants.put(context, uriString, tree)
+            folderGrantVersion++
+            exportScope.launch {
+                snackbarHostState.showSnackbar(folderAccessGrantedMessage)
+            }
+        }
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -625,6 +649,27 @@ fun ViewerScreen(
                                                 isCodeBlockWrapEnabled = !isCodeBlockWrapEnabled
                                             }
                                         )
+                                        DropdownMenuItem(
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.FolderOpen,
+                                                    contentDescription = null,
+                                                    tint = chromeColors.content
+                                                )
+                                            },
+                                            text = {
+                                                Text(
+                                                    text = stringResource(R.string.folder_access_title),
+                                                    color = chromeColors.content
+                                                )
+                                            },
+                                            enabled = !uriString.isNullOrBlank(),
+                                            onClick = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                                isMenuExpanded = false
+                                                folderLauncher.launch(null)
+                                            }
+                                        )
                                         HorizontalDivider(color = chromeColors.tonalContainer)
                                         DropdownMenuItem(
                                             leadingIcon = {
@@ -817,6 +862,7 @@ fun ViewerScreen(
                                 source = content.source,
                                 documentUri = uriString.orEmpty(),
                                 fileName = uiState.fileName,
+                                treeUri = treeUri?.toString(),
                                 settings = rendererSettingsFor(
                                     preferences = prefs,
                                     isDark = isSurfaceDark,
@@ -999,6 +1045,7 @@ fun ViewerScreen(
                 host = exportHost,
                 documentUri = uriString,
                 fileName = fileName,
+                treeUri = treeUri?.toString(),
                 source = source,
                 settings = exportSettings
             )

@@ -74,8 +74,24 @@ class SafPathSpace(private val resolver: ContentResolver) {
      * page still needs a path to render *at* — it is how a document is identified, and what its
      * own relative references are resolved against — so it gets one, and everything under it 404s.
      */
-    fun adoptDocument(documentUri: Uri?, displayName: String): String {
+    fun adoptDocument(
+        documentUri: Uri?,
+        displayName: String,
+        treeUri: Uri? = null,
+    ): String {
         val name = displayName.replace('\\', '/').substringAfterLast('/').ifEmpty { UNNAMED }
+        // A tree is what lets relative images resolve. The user may have picked a folder that
+        // does not actually contain this document, so the candidate is read once before it is
+        // trusted; a failed read drops the tree token and falls back to the single document.
+        if (treeUri != null) {
+            val root = register(Tree(resolver, treeUri))
+            val candidate = "$root/$name"
+            val readable = runCatching {
+                openStream(candidate)?.use { true } ?: false
+            }.getOrDefault(false)
+            if (readable) return candidate
+            forget(candidate)
+        }
         return "${register(documentUri?.let { SingleDocument(it, name) })}/$name"
     }
 

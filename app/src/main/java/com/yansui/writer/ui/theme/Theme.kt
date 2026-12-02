@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontFamily
 import androidx.core.view.WindowCompat
 
 private val LightColorScheme = lightColorScheme(
@@ -74,6 +75,7 @@ private val DarkColorScheme = darkColorScheme(
 fun MarkReaderTheme(
     theme: AppTheme = AppTheme.System,
     dynamicColor: Boolean = true,
+    readingFontFamily: FontFamily = ReadingFontFamily,
     content: @Composable () -> Unit
 ) {
     val useDarkTheme = when (theme) {
@@ -102,7 +104,7 @@ fun MarkReaderTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = typographyFor(readingFontFamily),
         shapes = Shapes,
         content = content
     )

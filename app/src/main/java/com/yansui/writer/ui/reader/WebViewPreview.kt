@@ -48,6 +48,7 @@ fun WebViewPreview(
      */
     documentUri: String?,
     fileName: String,
+    treeUri: String? = null,
     settings: RendererSettings,
     /** This WebView cannot run the renderer, so there is no preview to draw. */
     onRendererUnavailable: () -> Unit,
@@ -60,8 +61,12 @@ fun WebViewPreview(
         ReaderEvents(onRendererUnavailable = { unavailable() })
     }
 
-    val virtualPath = remember(host, documentUri, fileName) {
-        host.paths.adoptDocument(documentUri?.let(Uri::parse), fileName)
+    val virtualPath = remember(host, documentUri, fileName, treeUri) {
+        host.paths.adoptDocument(
+            documentUri = documentUri?.let(Uri::parse),
+            displayName = fileName,
+            treeUri = treeUri?.let(Uri::parse),
+        )
     }
     DisposableEffect(host, virtualPath) {
         onDispose { host.paths.forget(virtualPath) }

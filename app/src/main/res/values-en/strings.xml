@@ -109,6 +109,9 @@
     <string name="editor_discard_confirm">Discard</string>
     <string name="editor_error_file_too_large">This file is too large to edit.</string>
     <string name="editor_error_read_failed">Unable to read file.</string>
+    <string name="editor_more_options">More options</string>
+    <string name="folder_access_title">Allow access to image folder</string>
+    <string name="folder_access_granted">Folder access saved. Images will reload.</string>
 
     <!-- Editor formatting toolbar -->
     <string name="format_bold">Bold</string>

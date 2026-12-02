@@ -24,6 +24,7 @@ suspend fun renderExportDocument(
     host: WebViewDocumentHost?,
     documentUri: String?,
     fileName: String,
+    treeUri: String? = null,
     source: String,
     settings: RendererSettings,
 ): String? {
@@ -31,7 +32,11 @@ suspend fun renderExportDocument(
         return null
     }
     val uri = documentUri?.takeIf { it.isNotBlank() }?.let(Uri::parse)
-    val virtualPath = host.paths.adoptDocument(uri, fileName)
+    val virtualPath = host.paths.adoptDocument(
+        documentUri = uri,
+        displayName = fileName,
+        treeUri = treeUri?.let(Uri::parse),
+    )
     return try {
         host.renderExportHtml(virtualPath, source, fileName, settings)
     } finally {

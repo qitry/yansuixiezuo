@@ -108,6 +108,9 @@
     <string name="editor_discard_confirm">放弃</string>
     <string name="editor_error_file_too_large">文件过大，无法编辑。</string>
     <string name="editor_error_read_failed">无法读取文件。</string>
+    <string name="editor_more_options">更多选项</string>
+    <string name="folder_access_title">允许访问图片文件夹</string>
+    <string name="folder_access_granted">已记录文件夹访问权限，图片将重新加载。</string>
 
     <!-- Editor formatting toolbar -->
     <string name="format_bold">粗体</string>

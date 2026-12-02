@@ -66,8 +66,15 @@ class EditorWebViewHost(
     internal val webView: WebView = createWebView()
 
     /** The path the editor's images resolve against. Null for a draft with no file behind it. */
-    fun adoptDocument(uriString: String?, fileName: String): String =
-        paths.adoptDocument(uriString?.let(Uri::parse), fileName)
+    fun adoptDocument(
+        uriString: String?,
+        fileName: String,
+        treeUriString: String? = null,
+    ): String = paths.adoptDocument(
+        documentUri = uriString?.let(Uri::parse),
+        displayName = fileName,
+        treeUri = treeUriString?.let(Uri::parse),
+    )
 
     fun forget(virtualPath: String) {
         paths.forget(virtualPath)

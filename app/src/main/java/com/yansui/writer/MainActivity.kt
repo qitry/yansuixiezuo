@@ -12,10 +12,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.yansui.writer.data.AppThemeModePreference
+import com.yansui.writer.data.CustomFontSlot
+import com.yansui.writer.data.CustomFontStore
 import com.yansui.writer.data.PreferencesRepository
 import com.yansui.writer.data.UserPreferences
 import com.yansui.writer.file.DocumentSource
@@ -24,6 +27,7 @@ import com.yansui.writer.file.tryTakePersistablePermission
 import com.yansui.writer.ui.MarkReaderApp
 import com.yansui.writer.ui.theme.AppTheme
 import com.yansui.writer.ui.theme.MarkReaderTheme
+import com.yansui.writer.ui.theme.resolveReadingFontFamily
 import com.yansui.writer.webview.LocalReaderHostHolder
 import com.yansui.writer.webview.ReaderHostHolder
 import kotlinx.coroutines.Dispatchers
@@ -64,9 +68,20 @@ class MainActivity : ComponentActivity() {
                 .getInstance(applicationContext)
                 .preferences
                 .collectAsStateWithLifecycle(initialValue = UserPreferences())
+            val customReadingFontVersion = remember(preferences.customReadingFontName) {
+                CustomFontStore.fontFile(applicationContext, CustomFontSlot.Reading).lastModified()
+            }
+            val readingFontFamily = remember(
+                preferences.readingFont,
+                preferences.customReadingFontName,
+                customReadingFontVersion
+            ) {
+                resolveReadingFontFamily(applicationContext, preferences.readingFont)
+            }
             MarkReaderTheme(
                 theme = preferences.appThemeMode.toAppTheme(),
-                dynamicColor = preferences.useDynamicColors
+                dynamicColor = preferences.useDynamicColors,
+                readingFontFamily = readingFontFamily
             ) {
                 CompositionLocalProvider(LocalReaderHostHolder provides readerHost) {
                     MarkReaderApp(

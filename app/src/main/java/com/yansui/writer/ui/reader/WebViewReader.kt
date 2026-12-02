@@ -53,6 +53,8 @@ fun WebViewReader(
     /** The document's own URI, adopted into the host's path space so relative images resolve. */
     documentUri: String,
     fileName: String,
+    /** A folder the user granted for this document, so sibling images can resolve. */
+    treeUri: String? = null,
     settings: RendererSettings,
     padding: PaddingValues,
     savedScrollY: State<Int>,
@@ -120,8 +122,12 @@ fun WebViewReader(
 
     // Adopting is what makes a virtual path resolvable, so it happens before the document is
     // pushed — and is undone when the reader leaves, or a closed document stays reachable.
-    val virtualPath = remember(host, documentUri, fileName) {
-        host.paths.adoptDocument(Uri.parse(documentUri), fileName)
+    val virtualPath = remember(host, documentUri, fileName, treeUri) {
+        host.paths.adoptDocument(
+            documentUri = Uri.parse(documentUri),
+            displayName = fileName,
+            treeUri = treeUri?.let(Uri::parse),
+        )
     }
     DisposableEffect(host, virtualPath) {
         onDispose { host.paths.forget(virtualPath) }

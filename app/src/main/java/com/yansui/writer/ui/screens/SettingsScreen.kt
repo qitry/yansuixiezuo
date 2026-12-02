@@ -1,7 +1,6 @@
 package com.yansui.writer.ui.screens
 
 import android.app.Application
-import android.content.Context
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,7 +67,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -97,9 +95,8 @@ import com.yansui.writer.ui.expressive.SliderSettingsRow
 import com.yansui.writer.ui.expressive.SwitchSettingsRow
 import com.yansui.writer.ui.expressive.rememberAppVersionLabel
 import com.yansui.writer.ui.expressive.rememberExpressiveScrollBehavior
-import com.yansui.writer.ui.theme.CodeFontFamily
-import com.yansui.writer.ui.theme.HarmonyOSFontFamily
-import com.yansui.writer.ui.theme.ReadingFontFamily
+import com.yansui.writer.ui.theme.resolveCodeFontFamily
+import com.yansui.writer.ui.theme.resolveReadingFontFamily
 import java.util.Locale
 import kotlin.math.abs
 
@@ -171,14 +168,14 @@ private fun ReaderPreviewCard(
         preferences.customReadingFontName,
         readingFontVersion
     ) {
-        preferences.readingFont.fontFamily(context)
+        resolveReadingFontFamily(context, preferences.readingFont)
     }
     val codeFamily = remember(
         preferences.codeFont,
         preferences.customCodeFontName,
         codeFontVersion
     ) {
-        preferences.codeFont.fontFamily(context)
+        resolveCodeFontFamily(context, preferences.codeFont)
     }
     val textAlign = when (preferences.textAlignment) {
         TextAlignmentPreference.Left -> TextAlign.Start
@@ -655,19 +652,7 @@ private fun CodeFontPreference.displayLabel(): Int = when (this) {
     CodeFontPreference.Custom -> R.string.code_font_custom
 }
 
-private fun ReadingFontPreference.fontFamily(context: Context): FontFamily = when (this) {
-    ReadingFontPreference.LxgwWenkai -> ReadingFontFamily
-    ReadingFontPreference.HarmonyOS -> HarmonyOSFontFamily
-    ReadingFontPreference.Custom ->
-        CustomFontStore.fontFamily(context, CustomFontSlot.Reading) ?: FontFamily.Serif
-}
 
-private fun CodeFontPreference.fontFamily(context: Context): FontFamily = when (this) {
-    CodeFontPreference.JetBrainsMono -> CodeFontFamily
-    CodeFontPreference.SystemMono -> FontFamily.Monospace
-    CodeFontPreference.Custom ->
-        CustomFontStore.fontFamily(context, CustomFontSlot.Code) ?: FontFamily.Monospace
-}
 
 /**
  * The import/clear affordance for one custom font slot.
