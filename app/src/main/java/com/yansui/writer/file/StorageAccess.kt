@@ -245,7 +245,7 @@ object StorageAccess {
                 ProcessBuilder("su", "-c", command).start()
             } else {
                 if (!hasShizukuPermission()) return@runCatching null
-                Shizuku.newProcess(arrayOf("sh", "-c", command), null, null)
+                newShizukuProcess(command) ?: return@runCatching null
             }
             val stdout = process.inputStream.use { readBoundedOrNull(it) } ?: ByteArray(0)
             val exit = waitFor(process, SHELL_TIMEOUT_MS)
@@ -257,6 +257,23 @@ object StorageAccess {
             }
         }.getOrNull()
     }
+
+    /**
+     * Shizuku exposes `newProcess` only to its own package (the Kotlin signature is private),
+     * but the implementation is present in the API artifact and is the documented shell entry
+     * point. Reflection keeps the dependency on the public artifact without copying AIDL.
+     */
+    @Suppress("SwallowedException", "TooGenericExceptionCaught")
+    private fun newShizukuProcess(command: String): Process? = runCatching {
+        val method = Shizuku::class.java.getDeclaredMethod(
+            "newProcess",
+            Array<String>::class.java,
+            Array<String>::class.java,
+            String::class.java
+        )
+        method.isAccessible = true
+        method.invoke(null, arrayOf("sh", "-c", command), null, null) as? Process
+    }.getOrNull()
 
     private fun waitFor(process: Process, timeoutMs: Long): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

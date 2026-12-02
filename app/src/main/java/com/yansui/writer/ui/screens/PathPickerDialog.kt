@@ -16,8 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -110,7 +110,7 @@ fun PathPickerDialog(
                         enabled = currentPath != "/" && !loading
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Rounded.ArrowUpward,
+                            Icons.Rounded.KeyboardArrowUp,
                             contentDescription = stringResource(R.string.path_picker_up)
                         )
                     }

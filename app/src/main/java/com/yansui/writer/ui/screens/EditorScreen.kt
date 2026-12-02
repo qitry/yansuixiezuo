@@ -1,6 +1,7 @@
 package com.yansui.writer.ui.screens
 
 import android.app.Application
+import android.net.Uri
 import android.os.Build
 import android.view.ViewGroup
 import android.widget.FrameLayout

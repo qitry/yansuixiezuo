@@ -3,8 +3,8 @@ package com.yansui.writer.data
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.yansui.writer.data.FileAccessPreference
 import com.yansui.writer.file.FileAccessManager
-import com.yansui.writer.file.FileAccessPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
