@@ -98,6 +98,7 @@ import com.yansui.writer.R
 import com.yansui.writer.data.CustomFontSlot
 import com.yansui.writer.data.CustomFontStore
 import com.yansui.writer.data.DocumentFolderGrants
+import com.yansui.writer.data.LocalImageStore
 import com.yansui.writer.file.tryTakePersistablePermission
 import com.yansui.writer.format.ReaderContent
 import com.yansui.writer.ui.resolve
@@ -105,7 +106,9 @@ import com.yansui.writer.ui.reader.WebViewPreview
 import com.yansui.writer.webview.EditorSettings
 import com.yansui.writer.webview.EditorWebViewHost
 import com.yansui.writer.webview.rendererSettingsFor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -182,8 +185,19 @@ fun EditorScreen(
                 uri,
                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
             )
-            editorHost.insertImage("", uri.toString())
-            showImageDialog = false
+            val folderTree = DocumentFolderGrants.get(context, uriString)
+            scope.launch {
+                val relative = folderTree?.let {
+                    LocalImageStore.importIntoFolder(context, it, uri)
+                }
+                withContext(Dispatchers.Main) {
+                    editorHost.insertImage(
+                        "",
+                        relative?.let { "./$it" } ?: uri.toString()
+                    )
+                    showImageDialog = false
+                }
+            }
         }
     }
 
