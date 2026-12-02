@@ -658,7 +658,7 @@ private fun NewFileDialog(
             Column {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedTextField(
                         value = name,
@@ -673,7 +673,7 @@ private fun NewFileDialog(
                     Box {
                         OutlinedButton(
                             onClick = { extensionMenuExpanded = true },
-                            modifier = Modifier.width(108.dp)
+                            modifier = Modifier.width(120.dp).height(56.dp)
                         ) {
                             Text(
                                 text = ".$extension",

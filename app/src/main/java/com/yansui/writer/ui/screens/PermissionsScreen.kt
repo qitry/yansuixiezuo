@@ -150,7 +150,10 @@ fun PermissionsScreen(
             }
 
             item {
-                SectionHeader(stringResource(R.string.permissions_section_access))
+                SectionHeader(
+                    title = stringResource(R.string.permissions_section_access),
+                    modifier = Modifier.padding(top = 8.dp)
+                )
                 SegmentedGroup {
                     ControlSettingsRow(
                         position = SegmentPosition.First,
@@ -291,7 +294,10 @@ fun PermissionsScreen(
             }
 
             item {
-                SectionHeader(stringResource(R.string.permissions_section_network))
+                SectionHeader(
+                    title = stringResource(R.string.permissions_section_network),
+                    modifier = Modifier.padding(top = 20.dp)
+                )
                 SegmentedGroup {
                     SwitchSettingsRow(
                         position = SegmentPosition.Single,
@@ -305,7 +311,10 @@ fun PermissionsScreen(
             }
 
             item {
-                SectionHeader(stringResource(R.string.permissions_section_folder_grants))
+                SectionHeader(
+                    title = stringResource(R.string.permissions_section_folder_grants),
+                    modifier = Modifier.padding(top = 20.dp)
+                )
                 SegmentedGroup {
                     if (folderGrants.isEmpty()) {
                         InfoSettingsRow(
@@ -346,7 +355,10 @@ fun PermissionsScreen(
             }
 
             item {
-                SectionHeader(stringResource(R.string.permissions_section_system))
+                SectionHeader(
+                    title = stringResource(R.string.permissions_section_system),
+                    modifier = Modifier.padding(top = 20.dp)
+                )
                 SegmentedGroup {
                     ActionRow(
                         position = SegmentPosition.Single,

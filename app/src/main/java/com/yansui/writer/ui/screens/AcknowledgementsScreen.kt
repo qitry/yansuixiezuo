@@ -145,7 +145,10 @@ fun AcknowledgementsScreen(
                 )
             }
             item {
-                SectionHeader(stringResource(R.string.acknowledgements_own_section))
+                SectionHeader(
+                    title = stringResource(R.string.acknowledgements_own_section),
+                    modifier = Modifier.padding(top = 12.dp)
+                )
                 SegmentedGroup {
                     ExternalLinkRow(
                         position = SegmentPosition.Single,
@@ -157,7 +160,10 @@ fun AcknowledgementsScreen(
                 }
             }
             item {
-                SectionHeader(stringResource(R.string.acknowledgements_third_party_section))
+                SectionHeader(
+                    title = stringResource(R.string.acknowledgements_third_party_section),
+                    modifier = Modifier.padding(top = 20.dp)
+                )
                 SegmentedGroup {
                     acknowledgements.forEachIndexed { index, item ->
                         ExternalLinkRow(
@@ -176,7 +182,10 @@ fun AcknowledgementsScreen(
                 }
             }
             item {
-                SectionHeader(stringResource(R.string.acknowledgements_licenses_section))
+                SectionHeader(
+                    title = stringResource(R.string.acknowledgements_licenses_section),
+                    modifier = Modifier.padding(top = 20.dp)
+                )
                 SegmentedGroup {
                     ExternalLinkRow(
                         position = SegmentPosition.Single,

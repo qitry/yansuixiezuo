@@ -14,9 +14,11 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -90,6 +92,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -710,20 +713,24 @@ private fun EditorImageDialog(
             Column {
                 TabRow(
                     selectedTabIndex = if (mode == "network") 0 else 1,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = Color.Transparent,
+                    divider = {}
                 ) {
                     Tab(
                         selected = mode == "network",
                         onClick = { mode = "network" },
+                        modifier = Modifier.height(40.dp),
                         text = { Text(stringResource(R.string.editor_image_network)) }
                     )
                     Tab(
                         selected = mode == "local",
                         onClick = { mode = "local" },
+                        modifier = Modifier.height(40.dp),
                         text = { Text(stringResource(R.string.editor_image_local)) }
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 if (mode == "network") {
                     OutlinedTextField(
                         value = url,
@@ -756,19 +763,30 @@ private fun EditorImageDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    OutlinedButton(onClick = onPickLocal) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onPickLocal,
+                        modifier = Modifier.height(44.dp)
+                    ) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.editor_image_pick_local))
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = onPickPath) {
-                        Text(stringResource(R.string.editor_image_pick_path))
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TextButton(onClick = onAllowFolder) {
-                        Text(stringResource(R.string.folder_access_title))
+                    Column {
+                        TextButton(
+                            onClick = onPickPath,
+                            modifier = Modifier.height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) {
+                            Text(stringResource(R.string.editor_image_pick_path))
+                        }
+                        TextButton(
+                            onClick = onAllowFolder,
+                            modifier = Modifier.height(36.dp),
+                            contentPadding = PaddingValues(horizontal = 6.dp)
+                        ) {
+                            Text(stringResource(R.string.folder_access_title))
+                        }
                     }
                 }
             }
