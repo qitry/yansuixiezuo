@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://qitry.github.io/yansuixiezuo/sitemap.xml

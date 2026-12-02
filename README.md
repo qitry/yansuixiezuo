@@ -2,6 +2,8 @@
 
 一款本地优先的 Markdown 阅读与写作应用。基于 [MarkReader](https://github.com/usamaiqb/mark-reader) 改造，保留其渲染器和隐私设计，加入中文界面、中文写作字体和增强编辑器。
 
+官网：<https://qitry.github.io/yansuixiezuo/>
+
 无广告、无追踪、无账号、无网络权限。文件只在设备上读取。
 
 ## 功能
@@ -57,7 +59,7 @@ APK 输出到 `app/build/outputs/apk/debug/`。
 ## 与上游的关系
 
 - 上游：https://github.com/usamaiqb/mark-reader
-- 本仓库：https://github.com/qitry/mark-reader
+- 本仓库：https://github.com/qitry/yansuixiezuo
 
 渲染器（`app/src/main/assets/renderer/`）来自上游桌面版 MarkReader，尽量保持原样；本项目改动集中在中文界面、字体、CodeMirror 编辑器、图片预览和包名。
 

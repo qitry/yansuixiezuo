@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: "HarmonyOS Site"; src: url("./assets/fonts/harmonyos-sans-sc-site.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "HarmonyOS Site"; src: url("./assets/fonts/harmonyos-sans-sc-site.woff2") format("woff2"); font-weight: 700; }
+@font-face { font-family: "LXGW Site"; src: url("./assets/fonts/lxgw-wenkai-site.woff2") format("woff2"); font-weight: 400; }
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body {
+    display: grid;
+    grid-template-columns: 1.12fr .88fr;
+    gap: 48px;
+    padding: 64px 72px;
+    background: #f6f4ee;
+    color: #22302a;
+    font-family: "HarmonyOS Site", "HarmonyOS Sans SC", system-ui, sans-serif;
+}
+.copy { display: flex; flex-direction: column; justify-content: center; }
+.brand { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 20px; letter-spacing: .02em; }
+.brand img { width: 44px; height: 44px; border-radius: 12px; }
+.brand span { color: #68746d; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 400; letter-spacing: .1em; text-transform: uppercase; }
+.eyebrow { margin: 40px 0 14px; color: #466451; font-size: 13px; font-weight: 700; letter-spacing: .18em; }
+h1 { margin: 0; font-family: "LXGW Site", "LXGW WenKai Lite", serif; font-size: 78px; font-weight: 400; line-height: 1.1; letter-spacing: -.04em; }
+h1 em { color: #466451; font-style: normal; }
+p { max-width: 30em; margin: 22px 0 0; color: #68746d; font-size: 19px; line-height: 1.8; }
+.chips { display: flex; gap: 10px; margin-top: 30px; color: #466451; font-size: 12px; font-weight: 700; }
+.chips span { padding: 7px 12px; border: 1px solid #dddbd1; border-radius: 999px; background: #fffdf8; }
+.shot { position: relative; display: flex; align-items: center; justify-content: center; }
+.shot::before { content: ""; position: absolute; inset: 8% 4%; border-radius: 46% 54% 44% 56% / 54% 42% 58% 46%; background: #e2ebe4; transform: rotate(-6deg); }
+.phone { position: relative; width: 258px; height: 500px; padding: 8px; border-radius: 34px; background: #26322c; box-shadow: 0 30px 70px rgba(34,48,42,.22); overflow: hidden; transform: rotate(2deg); }
+.phone img { display: block; width: 100%; height: 100%; border-radius: 27px; object-fit: cover; object-position: top center; }
+</style>
+</head>
+<body>
+<div class="copy">
+    <div class="brand"><img src="./assets/logo.svg" alt=""> 燕随写作 <span>YanSui Writer</span></div>
+    <div class="eyebrow">本地优先 · 无网络权限</div>
+    <h1>把注意力，<br><em>留给文字。</em></h1>
+    <p>安静、专注的 Markdown 阅读与写作应用。Markdown 高亮、代码高亮、图片预览，以及属于中文的字体。</p>
+    <div class="chips"><span>无广告</span><span>无账号</span><span>GPLv3</span></div>
+</div>
+<div class="shot">
+    <div class="phone"><img src="./assets/editor-light.png" alt=""></div>
+</div>
+</body>
+</html>

@@ -40,4 +40,4 @@
 
 ## 联系方式
 
-如有疑问，请在本项目的 [GitHub 仓库](https://github.com/qitry/mark-reader/issues) 提交 issue。
+如有疑问，请在本项目的 [GitHub 仓库](https://github.com/qitry/yansuixiezuo/issues) 提交 issue。

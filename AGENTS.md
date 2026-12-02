@@ -2,6 +2,10 @@
 
 本仓库 fork 自 [usamaiqb/mark-reader](https://github.com/usamaiqb/mark-reader)，在原 MarkReader 的阅读器基础上加入中文写作与编辑器增强。应用显示名为“燕随写作”，包名为 `com.yansui.writer`。
 
+- 仓库：<https://github.com/qitry/yansuixiezuo>
+- 官网：<https://qitry.github.io/yansuixiezuo/>
+- 官网源码：`site/`（GitHub Pages，main 分支 `/site`）
+
 ## 技术栈
 
 - Kotlin + Jetpack Compose（Material 3），AGP 9.2.0 / Kotlin 2.0.21 / Gradle 9.5.1
@@ -44,11 +48,11 @@
 本机为 aarch64，官方 Android build-tools 无 Linux ARM64 版本，因此**不要在本机跑 Gradle**。构建统一走 GitHub Actions：
 
 - `.github/workflows/build-apk.yml`：手动触发或 push 到 main，构建 debug APK 并上传 artifact
-- 下载：先 `gh api repos/qitry/mark-reader/actions/runs/<run-id>/artifacts` 取 `archive_download_url`，
+- 下载：先 `gh api repos/qitry/yansuixiezuo/actions/runs/<run-id>/artifacts` 取 `archive_download_url`，
   再 `gh api <archive_download_url> > artifact.zip`（当前 gh 版本的 `gh run download` 可能报 path traversal）
 
 ## 上游关系
 
-- `origin`：`git@github.com:qitry/mark-reader.git`
+- `origin`：`git@github.com:qitry/yansuixiezuo.git`
 - `upstream`：`git@github.com:usamaiqb/mark-reader.git`
 - 上游渲染器代码尽量少改；本项目改动集中在字体、编辑器、汉化和包名。

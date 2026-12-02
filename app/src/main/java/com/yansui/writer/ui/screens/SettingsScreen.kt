@@ -103,7 +103,7 @@ import com.yansui.writer.ui.theme.ReadingFontFamily
 import java.util.Locale
 import kotlin.math.abs
 
-private const val GITHUB_REPO_URL = "https://github.com/qitry/mark-reader"
+private const val GITHUB_REPO_URL = "https://github.com/qitry/yansuixiezuo"
 
 /** Some document pickers report a font as a stream rather than a font MIME type. */
 private val FONT_MIME_TYPES = arrayOf(
