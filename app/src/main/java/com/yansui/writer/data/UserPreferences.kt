@@ -20,6 +20,8 @@ enum class ReadingFontPreference {
 }
 
 enum class CodeFontPreference {
+    OpenMonoMedium,
+    OpenMonoKinkyMedium,
     JetBrainsMono,
     SystemMono,
     Custom
@@ -54,7 +56,7 @@ data class UserPreferences(
     val readerLightTheme: ReaderThemePreference = ReaderThemePreference.Light,
     val readerDarkTheme: ReaderThemePreference = ReaderThemePreference.Dark,
     val readingFont: ReadingFontPreference = ReadingFontPreference.HarmonyOS,
-    val codeFont: CodeFontPreference = CodeFontPreference.JetBrainsMono,
+    val codeFont: CodeFontPreference = CodeFontPreference.OpenMonoMedium,
     /**
      * The name of the font file the user imported for reading, or null when none has been
      * imported. The bytes live at a fixed path under the app's files directory; this is only

@@ -29,6 +29,8 @@ fun resolveCodeFontFamily(
     context: Context,
     font: CodeFontPreference,
 ): FontFamily = when (font) {
+    CodeFontPreference.OpenMonoMedium -> OpenMonoFontFamily
+    CodeFontPreference.OpenMonoKinkyMedium -> OpenMonoKinkyFontFamily
     CodeFontPreference.JetBrainsMono -> CodeFontFamily
     CodeFontPreference.SystemMono -> FontFamily.Monospace
     CodeFontPreference.Custom ->

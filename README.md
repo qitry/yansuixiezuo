@@ -31,7 +31,7 @@
 ### 字体
 
 - 阅读字体：鸿蒙黑体（默认）、霞鹜文楷、自定义字体
-- 代码字体：JetBrains Mono、系统等宽、自定义字体
+- 代码字体：OpenMono Medium（默认）、OpenMonoKinky Medium、JetBrains Mono、系统等宽、自定义字体
 - 自定义字体支持从系统文件选择器导入 TTF/OTF，导入后同时应用于阅读器、预览和编辑器
 
 ### 应用
@@ -89,6 +89,7 @@ APK 输出到 `app/build/outputs/apk/debug/`。
 - [Visual Studio Code](https://github.com/microsoft/vscode) - Markdown 预览样式
 - [霞鹜文楷](https://github.com/lxgw/LxgwWenKai) - 内置阅读字体
 - [HarmonyOS Sans](https://developer.harmonyos.com/) - 内置阅读字体
+- [OpenMono](https://github.com/anomalyco/openmono) - 内置代码字体
 - [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) - 内置代码字体
 
 完整许可说明见 [licenses/THIRD_PARTY_LICENSES.md](licenses/THIRD_PARTY_LICENSES.md)。

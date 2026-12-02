@@ -24,6 +24,14 @@ the material below, which keeps its own licence.
   ([full text](HarmonyOS-Sans-LICENSE.txt))
 - Copyright: Copyright 2021 Huawei Device Co., Ltd.
 
+## OpenMono
+
+- Files: `openmono_medium.ttf`, `openmono_kinky_medium.ttf`
+- Source: https://github.com/anomalyco/openmono
+- License: SIL Open Font License, Version 1.1 ([full text](OFL-1.1.txt))
+- Copyright: Copyright 2026 The OpenMono Project Authors
+  (https://github.com/anomalyco/openmono)
+
 ## JetBrains Mono
 
 - File: `jetbrains_mono_regular.ttf`

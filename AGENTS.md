@@ -37,7 +37,7 @@
 ## 字体约定
 
 - 阅读字体：鸿蒙黑体（默认）、霞鹜文楷、自定义；默认字号 14sp、行高 1.2×
-- 代码字体：JetBrains Mono（默认）、系统等宽、自定义
+- 代码字体：OpenMono Medium（默认）、OpenMonoKinky Medium、JetBrains Mono、系统等宽、自定义
 - 自定义字体复制到 `filesDir/custom_fonts/{reading,code}.ttf`，不依赖 SAF 长期权限
 - WebView 通过 `/__mdr_fonts/` 提供字体；自定义字体 URL 带 `?v=<lastModified>` 规避缓存
 - 内置字体声明在 `android-host.html` 的 `@font-face`，与 `FontResourceHandler.BUNDLED_FONTS`、`ReaderRendererSettings` 的字体栈必须保持一致（`BundledFontsTest` 检查）

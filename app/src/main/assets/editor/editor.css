@@ -46,6 +46,22 @@
     src: url("/__mdr_fonts/jetbrains_mono_regular.ttf") format("truetype");
 }
 
+@font-face {
+    font-family: "OpenMono";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("/__mdr_fonts/openmono_medium.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "OpenMono Kinky";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("/__mdr_fonts/openmono_kinky_medium.ttf") format("truetype");
+}
+
 html,
 body {
     margin: 0;

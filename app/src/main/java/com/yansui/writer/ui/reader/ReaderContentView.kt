@@ -121,7 +121,7 @@ fun RenderedTextView(
      * the feedback loop this avoids.
      */
     contentTopInset: Dp = 0.dp,
-    codeFont: CodeFontPreference = CodeFontPreference.JetBrainsMono,
+    codeFont: CodeFontPreference = CodeFontPreference.OpenMonoMedium,
     customReadingFontName: String? = null,
     customCodeFontName: String? = null,
     isMonospaced: Boolean = false,

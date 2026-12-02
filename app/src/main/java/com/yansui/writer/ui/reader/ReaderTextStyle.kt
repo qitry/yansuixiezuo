@@ -26,6 +26,10 @@ internal fun resolveTypeface(
 }
 
 private fun codeTypeface(context: Context, font: CodeFontPreference): Typeface = when (font) {
+    CodeFontPreference.OpenMonoMedium ->
+        loadFont(context, R.font.openmono_medium, Typeface.MONOSPACE)
+    CodeFontPreference.OpenMonoKinkyMedium ->
+        loadFont(context, R.font.openmono_kinky_medium, Typeface.MONOSPACE)
     CodeFontPreference.JetBrainsMono ->
         loadFont(context, R.font.jetbrains_mono_regular, Typeface.MONOSPACE)
     CodeFontPreference.SystemMono -> Typeface.MONOSPACE

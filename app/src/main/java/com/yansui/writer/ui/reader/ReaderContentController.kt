@@ -105,7 +105,7 @@ internal class ReaderContentController(
             fontSizeSp = -1f,
             lineHeight = -1f,
             readingFont = ReadingFontPreference.LxgwWenkai,
-            codeFont = CodeFontPreference.JetBrainsMono,
+            codeFont = CodeFontPreference.OpenMonoMedium,
             customReadingFontName = null,
             customCodeFontName = null,
             isMonospaced = false,

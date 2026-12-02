@@ -366,6 +366,8 @@ fun SettingsScreen(
                     ReadingFontPreference.Custom
                 )
                 val codeFontOptions = listOf(
+                    CodeFontPreference.OpenMonoMedium,
+                    CodeFontPreference.OpenMonoKinkyMedium,
                     CodeFontPreference.JetBrainsMono,
                     CodeFontPreference.SystemMono,
                     CodeFontPreference.Custom
@@ -727,6 +729,8 @@ private fun ReadingFontPreference.displayLabel(): Int = when (this) {
 
 @StringRes
 private fun CodeFontPreference.displayLabel(): Int = when (this) {
+    CodeFontPreference.OpenMonoMedium -> R.string.code_font_openmono_medium
+    CodeFontPreference.OpenMonoKinkyMedium -> R.string.code_font_openmono_kinky_medium
     CodeFontPreference.JetBrainsMono -> R.string.code_font_jetbrains_mono
     CodeFontPreference.SystemMono -> R.string.code_font_system_mono
     CodeFontPreference.Custom -> R.string.code_font_custom

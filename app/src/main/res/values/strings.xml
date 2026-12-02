@@ -328,6 +328,8 @@
     <string name="reading_font_lxgw_wenkai">霞鹜文楷</string>
     <string name="reading_font_harmonyos">鸿蒙黑体</string>
     <string name="reading_font_custom">自定义字体</string>
+    <string name="code_font_openmono_medium" translatable="false">OpenMono Medium</string>
+    <string name="code_font_openmono_kinky_medium" translatable="false">OpenMonoKinky Medium</string>
     <string name="code_font_jetbrains_mono" translatable="false">JetBrains Mono</string>
     <string name="code_font_system_mono">系统等宽</string>
     <string name="code_font_custom">自定义字体</string>

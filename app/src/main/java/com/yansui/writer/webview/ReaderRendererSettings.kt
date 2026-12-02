@@ -100,13 +100,15 @@ internal fun codeStack(
     font: CodeFontPreference,
     customUrl: String? = null,
 ): String = when (font) {
+    CodeFontPreference.OpenMonoMedium -> "\"OpenMono\", \"Roboto Mono\", monospace"
+    CodeFontPreference.OpenMonoKinkyMedium -> "\"OpenMono Kinky\", \"Roboto Mono\", monospace"
     CodeFontPreference.JetBrainsMono -> "\"JetBrains Mono\", \"Roboto Mono\", monospace"
     CodeFontPreference.SystemMono -> "\"Roboto Mono\", monospace"
     CodeFontPreference.Custom ->
         if (customUrl != null) {
-            "\"Yansui Custom Code\", \"JetBrains Mono\", monospace"
+            "\"Yansui Custom Code\", \"OpenMono\", monospace"
         } else {
-            "\"JetBrains Mono\", monospace"
+            "\"OpenMono\", monospace"
         }
 }
 

@@ -152,7 +152,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                 CustomFontSlot.Code -> {
                     repository.setCustomCodeFont(null)
                     if (preferences.value.codeFont == CodeFontPreference.Custom) {
-                        repository.setCodeFont(CodeFontPreference.JetBrainsMono)
+                        repository.setCodeFont(CodeFontPreference.OpenMonoMedium)
                     }
                 }
             }

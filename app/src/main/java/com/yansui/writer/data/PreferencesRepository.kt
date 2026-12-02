@@ -82,7 +82,7 @@ class PreferencesRepository private constructor(private val context: Context) {
             val readingFont = prefs[Keys.READING_FONT]?.let(::readReadingFont)
                 ?: ReadingFontPreference.HarmonyOS
             val codeFont = prefs[Keys.CODE_FONT]?.let(::readCodeFont)
-                ?: CodeFontPreference.JetBrainsMono
+                ?: CodeFontPreference.OpenMonoMedium
             val fontSize = prefs[Keys.FONT_SIZE] ?: DEFAULT_FONT_SIZE_SP
             val lineHeight = prefs[Keys.LINE_HEIGHT] ?: DEFAULT_LINE_HEIGHT
             val alignment = prefs[Keys.TEXT_ALIGNMENT]?.let {
@@ -243,6 +243,6 @@ class PreferencesRepository private constructor(private val context: Context) {
 
         private fun readCodeFont(raw: String): CodeFontPreference =
             runCatching { CodeFontPreference.valueOf(raw) }
-                .getOrDefault(CodeFontPreference.JetBrainsMono)
+                .getOrDefault(CodeFontPreference.OpenMonoMedium)
     }
 }

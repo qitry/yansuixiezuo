@@ -22,6 +22,14 @@ val CodeFontFamily = FontFamily(
     Font(R.font.jetbrains_mono_regular, weight = FontWeight.Normal)
 )
 
+val OpenMonoFontFamily = FontFamily(
+    Font(R.font.openmono_medium, weight = FontWeight.Medium)
+)
+
+val OpenMonoKinkyFontFamily = FontFamily(
+    Font(R.font.openmono_kinky_medium, weight = FontWeight.Medium)
+)
+
 /**
  * The Material type scale with the reader's chosen family applied to every body role.
  *

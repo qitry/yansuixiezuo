@@ -58,6 +58,12 @@ private val acknowledgements = listOf(
         url = "https://developer.harmonyos.com/",
     ),
     Acknowledgement(
+        name = "OpenMono",
+        description = "内置代码字体（OpenMono Medium / OpenMonoKinky Medium）",
+        license = "SIL Open Font License 1.1",
+        url = "https://github.com/anomalyco/openmono",
+    ),
+    Acknowledgement(
         name = "JetBrains Mono",
         description = "内置代码字体",
         license = "SIL Open Font License 1.1",

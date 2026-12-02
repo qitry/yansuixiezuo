@@ -114,6 +114,8 @@ internal class FontResourceHandler(
             "harmonyos_sans_sc_regular.ttf" to R.font.harmonyos_sans_sc_regular,
             "harmonyos_sans_sc_bold.ttf" to R.font.harmonyos_sans_sc_bold,
             "jetbrains_mono_regular.ttf" to R.font.jetbrains_mono_regular,
+            "openmono_medium.ttf" to R.font.openmono_medium,
+            "openmono_kinky_medium.ttf" to R.font.openmono_kinky_medium,
         )
 
         /** URL name -> the slot whose imported file answers for it. */
