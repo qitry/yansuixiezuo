@@ -163,6 +163,13 @@ fun EditorScreen(
         editorHost.requestText { text -> viewModel.save(text ?: uiState.text) }
     }
 
+    fun saveAsCurrent() {
+        editorHost.requestText { text ->
+            if (text != null && text != uiState.text) viewModel.onTextChanged(text)
+            saveAsLauncher.launch(uiState.fileName)
+        }
+    }
+
     LaunchedEffect(uiState.saveResult) {
         when (uiState.saveResult) {
             is SaveResult.Success -> {
@@ -189,7 +196,7 @@ fun EditorScreen(
                     duration = SnackbarDuration.Long
                 )
                 if (result == SnackbarResult.ActionPerformed) {
-                    saveAsLauncher.launch(uiState.fileName)
+                    saveAsCurrent()
                 }
                 viewModel.onSaveResultConsumed()
             }
