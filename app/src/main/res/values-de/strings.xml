@@ -11,7 +11,7 @@
     <string name="home_open_file">Datei öffnen</string>
     <string name="home_new_file">Neue Datei</string>
     <string name="home_remove_from_recents">Aus zuletzt geöffneten Dateien entfernen</string>
-    <string name="home_app_icon_description">MarkReader-App-Symbol</string>
+    <string name="home_app_icon_description">燕随写作-App-Symbol</string>
     <string name="home_empty_title">Eine Datei öffnen</string>
     <string name="home_empty_body">Wähle eine Markdown- oder Quellcodedatei zum Lesen aus. Zuletzt geöffnete Dateien werden hier angezeigt.</string>
     <string name="home_empty_open_file">Datei öffnen</string>

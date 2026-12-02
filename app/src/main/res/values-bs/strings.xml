@@ -11,7 +11,7 @@
     <string name="home_open_file">Otvori datoteku</string>
     <string name="home_new_file">Nova datoteka</string>
     <string name="home_remove_from_recents">Ukloni iz nedavnih</string>
-    <string name="home_app_icon_description">Ikona aplikacije MarkReader</string>
+    <string name="home_app_icon_description">Ikona aplikacije 燕随写作</string>
     <string name="home_empty_title">Otvorite datoteku</string>
     <string name="home_empty_body">Odaberite datoteku Markdown ili izvornog koda za početak čitanja. Nedavno otvorene datoteke prikazat će se ovdje.</string>
     <string name="home_empty_open_file">Otvori datoteku</string>

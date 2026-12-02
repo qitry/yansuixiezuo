@@ -11,7 +11,7 @@
     <string name="home_open_file">Ouvrir un fichier</string>
     <string name="home_new_file">Nouveau fichier</string>
     <string name="home_remove_from_recents">Retirer des fichiers récents</string>
-    <string name="home_app_icon_description">Icône de l’application MarkReader</string>
+    <string name="home_app_icon_description">Icône de l’application 燕随写作</string>
     <string name="home_empty_title">Ouvrez un fichier</string>
     <string name="home_empty_body">Choisissez un fichier Markdown ou de code source pour commencer la lecture. Les fichiers récents apparaîtront ici.</string>
     <string name="home_empty_open_file">Ouvrir un fichier</string>

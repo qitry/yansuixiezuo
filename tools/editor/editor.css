@@ -1,0 +1,94 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* 燕随写作 — editor page chrome. The document's own palette is set by editor.js. */
+
+/*
+ * The bundled faces. The editor page is served from the same origin as the reader, and
+ * FontResourceHandler serves these paths. Without these rules the CSS stacks in EditorSettings
+ * would name families the page has never declared, and the editor would silently fall back.
+ */
+@font-face {
+    font-family: "LXGW WenKai Lite";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/__mdr_fonts/lxgw_wenkai_regular.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "LXGW WenKai Lite";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("/__mdr_fonts/lxgw_wenkai_medium.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "HarmonyOS Sans SC";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/__mdr_fonts/harmonyos_sans_sc_regular.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "HarmonyOS Sans SC";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("/__mdr_fonts/harmonyos_sans_sc_bold.ttf") format("truetype");
+}
+
+@font-face {
+    font-family: "JetBrains Mono";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("/__mdr_fonts/jetbrains_mono_regular.ttf") format("truetype");
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: var(--editor-bg, #ffffff);
+    color: var(--editor-fg, #24292f);
+    overflow: hidden;
+}
+
+#editor {
+    height: 100%;
+}
+
+.cm-editor {
+    height: 100%;
+}
+
+.cm-scroller {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+}
+
+/* The editor draws its own cursor; the Android selection handles still work. */
+.cm-content {
+    -webkit-user-select: text;
+    user-select: text;
+}
+
+.cm-image-block {
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.cm-image-block img {
+    pointer-events: none;
+}
+
+/* A block widget is inserted at the end of the image's source line, so the source stays
+   editable immediately above the picture. */
+.cm-image-block + .cm-line {
+    margin-top: 0;
+}
+
+* {
+    -webkit-tap-highlight-color: transparent;
+}

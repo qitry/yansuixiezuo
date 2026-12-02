@@ -38,6 +38,8 @@ env:
 jobs:
   update:
     name: Update translation table
+    # The table belongs to the upstream project, and the bot branch/PR machinery assumes it.
+    if: github.repository == 'usamaiqb/mark-reader'
     runs-on: ubuntu-24.04
 
     steps:

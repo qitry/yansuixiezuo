@@ -75,6 +75,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -111,6 +112,7 @@ fun EditorScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val keyboardController = LocalSoftwareKeyboardController.current
     val isSystemDark = isSystemInDarkTheme()
 
     LaunchedEffect(isSystemDark) { viewModel.onSystemDarkThemeChanged(isSystemDark) }
@@ -200,10 +202,26 @@ fun EditorScreen(
     val keyboardVisible = WindowInsets.isImeVisible
     val prefs = uiState.userPreferences
     val placeholder = stringResource(uiState.placeholderRes)
-    val customReadingFontUrl = remember(prefs.customReadingFontName, prefs.readingFont) {
+    // The version is part of the key so replacing a font file with the same display name
+    // changes the URL the page loads, rather than leaving the old face cached.
+    val customReadingFontVersion = remember(prefs.customReadingFontName) {
+        CustomFontStore.fontFile(context, CustomFontSlot.Reading).lastModified()
+    }
+    val customCodeFontVersion = remember(prefs.customCodeFontName) {
+        CustomFontStore.fontFile(context, CustomFontSlot.Code).lastModified()
+    }
+    val customReadingFontUrl = remember(
+        prefs.customReadingFontName,
+        prefs.readingFont,
+        customReadingFontVersion
+    ) {
         CustomFontStore.webUrl(context, CustomFontSlot.Reading)
     }
-    val customCodeFontUrl = remember(prefs.customCodeFontName, prefs.codeFont) {
+    val customCodeFontUrl = remember(
+        prefs.customCodeFontName,
+        prefs.codeFont,
+        customCodeFontVersion
+    ) {
         CustomFontStore.webUrl(context, CustomFontSlot.Code)
     }
     val editorSettings = remember(
@@ -307,6 +325,7 @@ fun EditorScreen(
                             Tab(
                                 selected = uiState.activeTab == EditorTab.Preview,
                                 onClick = {
+                                    keyboardController?.hide()
                                     // The page's change report is debounced; sync it before
                                     // the preview renders, or the preview shows the previous
                                     // keystroke.

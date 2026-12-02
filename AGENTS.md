@@ -19,6 +19,7 @@
 - `app/src/main/java/com/yansui/writer/webview/WebViewDocumentHost.kt`：阅读器/预览共用的渲染 WebView
 - `app/src/main/java/com/yansui/writer/data/CustomFontStore.kt`：自定义字体导入、校验、Compose/TextView/WebView 加载
 - `app/src/main/assets/editor/`：CodeMirror 编辑器页面（`index.html`、`editor.css`、`editor.js`）
+- `tools/editor/`：编辑器源码与构建脚本（`./build.sh` 重新生成 `assets/editor/`）
 - `app/src/main/assets/renderer/`：阅读器渲染器（上游 vendored，修改需注意 `MANIFEST.md`）
 - `app/src/main/res/font/`：内置字体（霞鹜文楷 Lite、鸿蒙 Sans SC、JetBrains Mono）
 

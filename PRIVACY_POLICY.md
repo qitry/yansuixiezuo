@@ -1,47 +1,43 @@
-# Privacy Policy
+# 隐私政策
 
-**MarkReader**
-**Last updated: June 22, 2026**
+**燕随写作**
+**最后更新：2026 年 6 月 22 日**
 
-## Overview
+## 概述
 
-MarkReader ("the App") is a local markdown and code file reader for Android. This privacy policy explains what data the App accesses, how it is used, and your choices regarding that data.
+燕随写作（“本应用”）是一款用于 Android 的本地 Markdown 与代码文件阅读、写作工具。本政策说明本应用访问哪些数据、如何使用这些数据，以及你可以做出的选择。
 
-## Data Collection and Usage
+## 数据收集与使用
 
-### Data that stays on your device
+### 仅保存在设备上的数据
 
-All file processing is done **locally on your device**. The App does not transmit any data to external servers. Specifically:
+- **你打开的文件**：文件通过 Android 标准的 content URI 系统读取，仅在设备上处理。本应用不会上传、同步或备份你的文件。
+- **最近打开记录**：文件名和 URI 保存在本机应用数据中，用于“最近打开”列表。你可以从列表中移除记录。
+- **阅读与字体设置**：主题、字体、字号、行距、对齐方式等偏好保存在本机 DataStore 中。
+- **自定义字体**：你导入的字体文件会复制到本应用的私有目录，仅本应用可读。
 
-- **File contents** — Files you open or edit are read and displayed locally. No file content is uploaded or shared.
+### 本应用不收集的数据
 
-### Permissions
+本应用不收集、不传输、不出售任何个人数据。它没有分析、广告、崩溃上报或账号系统。
 
-MarkReader requests **no permissions**. Files are opened through Android's standard content URI system, which does not require storage permission.
+## 权限
 
-### Data the App does NOT collect
+燕随写作**不申请任何权限**。文件通过 Android 标准的 content URI 系统打开，因此不需要存储权限。
 
-- The App does **not** collect personal information (name, email, phone number, etc.).
-- The App does **not** use analytics, tracking, or advertising SDKs.
-- The App does **not** transmit any data off your device.
-- The App does **not** require or access an internet connection.
+本应用**没有网络权限**，不会连接互联网。
 
-## Third-Party Services
+## 第三方组件
 
-The App does not use any third-party services that collect data.
+本应用包含本地运行的第三方开源组件（Markdown 渲染器、代码高亮、数学公式、图表、编辑器等）。这些组件在设备本地执行，不会向外发送数据。完整许可见 [licenses/THIRD_PARTY_LICENSES.md](licenses/THIRD_PARTY_LICENSES.md)。
 
-## Data Retention
+## 儿童隐私
 
-No data is stored beyond what you explicitly save to your device. Uninstalling the App removes all associated app data.
+本应用不面向儿童收集任何数据，也不收集任何用户数据。
 
-## Children's Privacy
+## 政策变更
 
-The App does not knowingly collect any data from children under the age of 13. The App does not collect personal information from any user.
+如果本政策发生变更，更新后的版本会随应用一起发布，并修改本页顶部的日期。
 
-## Changes to This Policy
+## 联系方式
 
-We may update this privacy policy from time to time. Any changes will be reflected by the "Last updated" date at the top of this page.
-
-## Contact
-
-If you have questions or concerns about this privacy policy, please open an issue on the project's [GitHub repository](https://github.com/usamaiqb/mark-reader/issues).
+如有疑问，请在本项目的 [GitHub 仓库](https://github.com/qitry/mark-reader/issues) 提交 issue。
