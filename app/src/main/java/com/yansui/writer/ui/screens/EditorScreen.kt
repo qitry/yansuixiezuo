@@ -623,7 +623,7 @@ fun EditorScreen(
                 showEditorTour = false
                 viewModel.completeEditorTour()
             },
-            onStepChanged = { step ->
+            onStepChange = { step ->
                 if (step.target == TourTarget.EditorToolbar) {
                     editorHost.focus()
                     keyboardController?.show()

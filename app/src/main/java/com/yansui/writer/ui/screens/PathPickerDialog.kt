@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName")
+
 package com.yansui.writer.ui.screens
 
 import android.os.Environment

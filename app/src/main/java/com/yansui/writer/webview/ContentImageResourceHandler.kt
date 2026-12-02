@@ -28,7 +28,7 @@ internal class ContentImageResourceHandler(
 
     private val resolver: ContentResolver = context.contentResolver
 
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "ComplexCondition")
     override fun handle(path: String): WebResourceResponse {
         val encoded = path.trimStart('/')
         val uri = runCatching {

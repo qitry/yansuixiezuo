@@ -34,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,7 +76,8 @@ fun CoachTourOverlay(
     anchors: Map<TourTarget, Rect>,
     onFinish: () -> Unit,
     onSkip: () -> Unit,
-    onStepChanged: (TourStep) -> Unit = {},
+    modifier: Modifier = Modifier,
+    onStepChange: (TourStep) -> Unit = {},
 ) {
     if (steps.isEmpty()) return
     var index by remember { mutableIntStateOf(0) }
@@ -92,9 +94,10 @@ fun CoachTourOverlay(
 
     var cardSize by remember { mutableStateOf(IntSize.Zero) }
 
-    LaunchedEffect(safeIndex) { onStepChanged(step) }
+    val currentOnStepChange by rememberUpdatedState(onStepChange)
+    LaunchedEffect(safeIndex) { currentOnStepChange(step) }
 
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val screenWidth = constraints.maxWidth
         val screenHeight = constraints.maxHeight
         val cardWidth = minOf(screenWidth - marginPx * 2, with(density) { 360.dp.toPx() })

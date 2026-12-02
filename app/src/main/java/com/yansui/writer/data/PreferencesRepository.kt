@@ -19,6 +19,7 @@ private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = DATASTORE_NAME
 )
 
+@Suppress("TooManyFunctions")
 class PreferencesRepository private constructor(private val context: Context) {
     private object Keys {
         val LEGACY_THEME = stringPreferencesKey("theme")

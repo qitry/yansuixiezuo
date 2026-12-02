@@ -163,7 +163,7 @@ object StorageAccess {
         path: String,
         useRoot: Boolean,
     ): ByteArray? = withContext(Dispatchers.IO) {
-        runShell(context, useRoot, "cat -- ${shellQuote(path)}")?.stdout
+        runShell(useRoot, "cat -- ${shellQuote(path)}")?.stdout
     }
 
     internal suspend fun shellWrite(
@@ -176,7 +176,6 @@ object StorageAccess {
         try {
             temp.outputStream().use { it.write(bytes) }
             val result = runShell(
-                context,
                 useRoot,
                 "mkdir -p -- ${shellQuote(File(path).parent.orEmpty())} && " +
                     "cp -f -- ${shellQuote(temp.absolutePath)} ${shellQuote(path)}"
@@ -200,7 +199,7 @@ object StorageAccess {
             append(" || exit 1; for f in * .[!.]*; do [ -e \"\$f\" ] || continue; ")
             append("stat -c '%n\\t%F\\t%s\\t%Y' -- \"\$f\"; done")
         }
-        val result = runShell(context, useRoot, script) ?: return@withContext null
+        val result = runShell(useRoot, script) ?: return@withContext null
         if (result.exitCode != 0) return@withContext null
         parseShellList(path, result.stdout)
     }
@@ -210,7 +209,7 @@ object StorageAccess {
         path: String,
         useRoot: Boolean,
     ): Boolean = withContext(Dispatchers.IO) {
-        runShell(context, useRoot, "mkdir -p -- ${shellQuote(path)}")?.exitCode == 0
+        runShell(useRoot, "mkdir -p -- ${shellQuote(path)}")?.exitCode == 0
     }
 
     private fun parseShellList(parent: String, bytes: ByteArray): List<PathEntry> =
@@ -236,7 +235,6 @@ object StorageAccess {
             .toList()
 
     private suspend fun runShell(
-        context: Context,
         useRoot: Boolean,
         command: String,
     ): ShellResult? = withContext(Dispatchers.IO) {

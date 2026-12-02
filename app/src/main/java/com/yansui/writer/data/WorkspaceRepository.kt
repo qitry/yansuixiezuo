@@ -121,6 +121,7 @@ class WorkspaceRepository(context: Context) {
         )
     }
 
+    @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
     private suspend fun scanPath(
         rootPath: String,
         preference: FileAccessPreference,
