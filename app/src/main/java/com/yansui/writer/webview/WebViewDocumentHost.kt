@@ -521,7 +521,9 @@ class WebViewDocumentHost(
         }
     }
 
-    private fun isRemote(uri: Uri): Boolean = uri.scheme == "http" || uri.scheme == "https"
+    private fun isRemote(uri: Uri): Boolean =
+        (uri.scheme == "http" || uri.scheme == "https") &&
+            uri.host != ASSET_HOST
 
     private fun blockedRemoteResponse(): WebResourceResponse =
         WebResourceResponse(
@@ -719,6 +721,9 @@ class WebViewDocumentHost(
         const val TAG = "MarkReaderWebView"
 
         const val HTTP_NOT_FOUND = 404
+
+        /** The asset-loader origin, which is `https` but never leaves the device. */
+        const val ASSET_HOST = "appassets.androidplatform.net"
 
         /** [WebViewAssetLoader]'s default domain. Its `https` origin is the page's own. */
         const val ORIGIN = "https://appassets.androidplatform.net"

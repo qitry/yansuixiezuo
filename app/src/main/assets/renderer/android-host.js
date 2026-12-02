@@ -210,6 +210,9 @@ let codeFontFamily;
 let customReadingFontUrl;
 let customCodeFontUrl;
 
+/** Whether the host currently allows remote images; a change needs a re-render to retry them. */
+let networkImagesEnabled = false;
+
 /**
  * The one setting `parseConfig` does not validate, validated the same way it would be.
  *
@@ -608,6 +611,9 @@ const page = {
 		const raw = JSON.parse(json);
 		const before = getConfig();
 		const after = setConfig(parseConfig(raw));
+		const nextNetworkImages = Boolean(raw?.allowNetworkImages);
+		const networkChanged = nextNetworkImages !== networkImagesEnabled;
+		networkImagesEnabled = nextNetworkImages;
 
 		codeFontFamily = validCodeFontFamily(raw) ?? codeFontFamily;
 		customReadingFontUrl = validCustomFontUrl(raw?.customReadingFontUrl) ?? customReadingFontUrl;
@@ -629,7 +635,7 @@ const page = {
 
 		if (ENGINE_SETTINGS.some(key => before[key] !== after[key])) {
 			view.rebuildEngine();
-		} else if (RENDER_SETTINGS.some(key => before[key] !== after[key])) {
+		} else if (networkChanged || RENDER_SETTINGS.some(key => before[key] !== after[key])) {
 			view.render();
 		}
 	},

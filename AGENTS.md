@@ -13,7 +13,7 @@
 - 阅读与预览：本地 WebView + `assets/renderer/`（markdown-it、highlight.js、KaTeX、Mermaid、DOMPurify）
 - 编辑器：本地 WebView + `assets/editor/`（CodeMirror 6，esbuild 打包）
 - 偏好存储：DataStore（`yansui_writer_preferences`）
-- 无网络权限；所有资源本地加载
+- 默认不联网；网络图片为可选功能（设置中开启）；所有内置资源本地加载
 
 ## 关键目录
 

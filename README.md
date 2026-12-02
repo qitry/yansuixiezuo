@@ -5,7 +5,7 @@
 官网：<https://qitry.github.io/yansuixiezuo/>  
 下载：[GitHub Releases](https://github.com/qitry/yansuixiezuo/releases)
 
-无广告、无追踪、无账号、无网络权限。文件只在设备上读取。
+无广告、无追踪、无账号。默认不发起网络请求；网络图片可在设置中手动开启。文件只在设备上读取。
 
 ## 功能
 
