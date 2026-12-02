@@ -265,9 +265,9 @@ private fun ReaderPreviewCard(
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
     onOpenAcknowledgements: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
-    modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.factory(
             application = LocalContext.current.applicationContext as Application

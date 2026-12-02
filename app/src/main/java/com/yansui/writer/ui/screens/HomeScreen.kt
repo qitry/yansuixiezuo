@@ -114,8 +114,6 @@ fun HomeScreen(
     )
 
     var showNewFileDialog by rememberSaveable { mutableStateOf(false) }
-    var newFileName by rememberSaveable { mutableStateOf("untitled") }
-    var newFileExtension by rememberSaveable { mutableStateOf("md") }
 
     val createFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()

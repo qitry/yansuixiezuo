@@ -30,8 +30,6 @@ import androidx.compose.ui.window.DialogProperties
 import com.yansui.writer.R
 import androidx.compose.ui.res.stringResource
 
-data class TourStep(val title: String, val body: String)
-
 @Composable
 fun CoachTourDialog(
     steps: List<TourStep>,

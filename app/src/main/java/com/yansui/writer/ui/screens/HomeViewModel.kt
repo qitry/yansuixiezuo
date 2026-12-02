@@ -32,6 +32,8 @@ sealed interface WorkspaceUiState {
     data object Error : WorkspaceUiState
 }
 
+private const val HOME_RECENT_LIMIT = 3
+
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val recentFilesRepository = RecentFilesRepository.getInstance(application)
     private val preferencesRepository = PreferencesRepository.getInstance(application)
@@ -56,7 +58,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Null until the first DataStore emission, so the UI can avoid flashing the empty state. */
     val recentFiles: StateFlow<List<RecentFile>?> = recentFilesRepository.recentFiles
-        .map<List<RecentFile>, List<RecentFile>?> { it.take(3) }
+        .map<List<RecentFile>, List<RecentFile>?> { it.take(HOME_RECENT_LIMIT) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS), null)
 
     init {

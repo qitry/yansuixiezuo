@@ -38,6 +38,7 @@ class WorkspaceRepository(context: Context) {
 
     private val resolver: ContentResolver = context.applicationContext.contentResolver
 
+    @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
     suspend fun scan(treeUriString: String): WorkspaceSnapshot? = withContext(Dispatchers.IO) {
         val treeUri = runCatching { Uri.parse(treeUriString) }.getOrNull() ?: return@withContext null
         val rootId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
@@ -69,11 +70,15 @@ class WorkspaceRepository(context: Context) {
                             truncated = true
                             return@use
                         }
-                        val documentId = cursor.getString(0) ?: continue
-                        val displayName = cursor.getString(1) ?: continue
-                        val mimeType = cursor.getString(2)
-                        val lastModified = if (cursor.isNull(3)) 0L else cursor.getLong(3)
-                        val size = if (cursor.isNull(4)) 0L else cursor.getLong(4)
+                        val documentId = cursor.getString(COLUMN_DOCUMENT_ID) ?: continue
+                        val displayName = cursor.getString(COLUMN_DISPLAY_NAME) ?: continue
+                        val mimeType = cursor.getString(COLUMN_MIME_TYPE)
+                        val lastModified = if (cursor.isNull(COLUMN_LAST_MODIFIED)) {
+                            0L
+                        } else {
+                            cursor.getLong(COLUMN_LAST_MODIFIED)
+                        }
+                        val size = if (cursor.isNull(COLUMN_SIZE)) 0L else cursor.getLong(COLUMN_SIZE)
                         val relativePath = if (node.relativePath.isEmpty()) {
                             displayName
                         } else {
@@ -134,5 +139,11 @@ class WorkspaceRepository(context: Context) {
          * list of tens of thousands of rows.
          */
         const val MAX_FILES = 2000
+
+        const val COLUMN_DOCUMENT_ID = 0
+        const val COLUMN_DISPLAY_NAME = 1
+        const val COLUMN_MIME_TYPE = 2
+        const val COLUMN_LAST_MODIFIED = 3
+        const val COLUMN_SIZE = 4
     }
 }
