@@ -274,6 +274,7 @@ fun SettingsScreen(
         )
     )
 ) {
+    val context = LocalContext.current
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
     val customFontState by viewModel.customFontState.collectAsStateWithLifecycle()
     val readingFontPicker = rememberLauncherForActivityResult(
@@ -290,7 +291,7 @@ fun SettingsScreen(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) {
-            LocalContext.current.contentResolver.tryTakePersistablePermission(
+            context.contentResolver.tryTakePersistablePermission(
                 uri,
                 android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
                     android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
