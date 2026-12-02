@@ -240,7 +240,7 @@ fun HomeScreen(
                 } else {
                     itemsIndexed(
                         items = recents,
-                        key = { _, file -> file.uri }
+                        key = { _, file -> "recent:${file.uri}" }
                     ) { index, file ->
                         RecentFileRow(
                             file = file,
@@ -303,7 +303,7 @@ fun HomeScreen(
                         } else {
                             itemsIndexed(
                                 items = workspace.snapshot.files,
-                                key = { _, file -> file.uri }
+                                key = { _, file -> "workspace:${file.uri}" }
                             ) { index, file ->
                                 WorkspaceFileRow(
                                     file = file,
