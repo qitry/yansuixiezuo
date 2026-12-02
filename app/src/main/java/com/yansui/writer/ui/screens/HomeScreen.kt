@@ -355,7 +355,7 @@ fun HomeScreen(
             },
             onSkip = {
                 showHomeTour = false
-                viewModel.completeHomeTour()
+                viewModel.completeAllTours()
             }
         )
     }

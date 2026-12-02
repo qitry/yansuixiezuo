@@ -166,25 +166,17 @@ object StorageAccess {
     }
 
     internal suspend fun shellWrite(
-        context: Context,
         path: String,
         bytes: ByteArray,
         useRoot: Boolean,
     ): Boolean = withContext(Dispatchers.IO) {
-        val temp = File.createTempFile("yansui-write-", ".bin", context.cacheDir)
-        try {
-            temp.outputStream().use { it.write(bytes) }
-            val result = runShell(
-                useRoot,
-                "mkdir -p -- ${shellQuote(File(path).parent.orEmpty())} && " +
-                    "cp -f -- ${shellQuote(temp.absolutePath)} ${shellQuote(path)}"
-            )
-            result?.exitCode == 0
-        } catch (_: IOException) {
-            false
-        } finally {
-            temp.delete()
-        }
+        val result = runShell(
+            useRoot,
+            "mkdir -p -- ${shellQuote(File(path).parent.orEmpty())} && " +
+                "cat > ${shellQuote(path)}",
+            input = bytes
+        )
+        result?.exitCode == 0
     }
 
     internal suspend fun shellList(
@@ -234,6 +226,7 @@ object StorageAccess {
     private suspend fun runShell(
         useRoot: Boolean,
         command: String,
+        input: ByteArray? = null,
     ): ShellResult? = withContext(Dispatchers.IO) {
         runCatching {
             val process = if (useRoot) {
@@ -241,6 +234,11 @@ object StorageAccess {
             } else {
                 if (!hasShizukuPermission()) return@runCatching null
                 newShizukuProcess(command) ?: return@runCatching null
+            }
+            if (input != null) {
+                process.outputStream.use { it.write(input) }
+            } else {
+                process.outputStream.close()
             }
             val stdout = process.inputStream.use { readBoundedOrNull(it) } ?: ByteArray(0)
             val exit = waitFor(process, SHELL_TIMEOUT_MS)
@@ -379,13 +377,13 @@ object FileAccessManager {
             target.canWrite()
         if (directAllowed && StorageAccess.writeDirect(path, bytes)) return true
         if (preference == FileAccessPreference.Shizuku) {
-            if (StorageAccess.shellWrite(context, path, bytes, useRoot = false)) return true
+            if (StorageAccess.shellWrite(path, bytes, useRoot = false)) return true
         }
         if (preference != FileAccessPreference.Root && StorageAccess.hasShizukuPermission()) {
-            if (StorageAccess.shellWrite(context, path, bytes, useRoot = false)) return true
+            if (StorageAccess.shellWrite(path, bytes, useRoot = false)) return true
         }
         if (preference != FileAccessPreference.Shizuku && StorageAccess.hasRoot()) {
-            if (StorageAccess.shellWrite(context, path, bytes, useRoot = true)) return true
+            if (StorageAccess.shellWrite(path, bytes, useRoot = true)) return true
         }
         return false
     }

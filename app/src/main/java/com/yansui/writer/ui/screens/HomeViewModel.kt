@@ -83,6 +83,13 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { preferencesRepository.setHomeTourCompleted(true) }
     }
 
+    fun completeAllTours() {
+        viewModelScope.launch {
+            preferencesRepository.setHomeTourCompleted(true)
+            preferencesRepository.setEditorTourCompleted(true)
+        }
+    }
+
     fun refreshWorkspace() {
         val treeUri = workspaceTreeUri
         if (treeUri == null) {
