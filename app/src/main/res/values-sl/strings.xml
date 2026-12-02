@@ -129,6 +129,5 @@
     <string name="reader_theme_dark">Temna</string>
     <string name="reader_theme_amoled">AMOLED</string>
     <string name="reader_theme_sepia">Sepija</string>
-    <string name="reading_font_system_serif">Sistemska s serifi</string>
     <string name="code_font_system_mono">Sistemska z enako širino znakov</string>
 </resources>

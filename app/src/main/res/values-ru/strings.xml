@@ -153,6 +153,5 @@
     <string name="reader_theme_dark">Тёмная</string>
     <string name="reader_theme_amoled">AMOLED</string>
     <string name="reader_theme_sepia">Сепия</string>
-    <string name="reading_font_system_serif">Системный с засечками</string>
     <string name="code_font_system_mono">Системный моноширинный</string>
 </resources>

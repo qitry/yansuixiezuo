@@ -127,6 +127,5 @@
     <string name="reader_theme_dark">Темна</string>
     <string name="reader_theme_amoled">AMOLED</string>
     <string name="reader_theme_sepia">Сепија</string>
-    <string name="reading_font_system_serif">Системски со серифи</string>
     <string name="code_font_system_mono">Системски со еднаква ширина на знаците</string>
 </resources>

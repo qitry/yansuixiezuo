@@ -127,6 +127,5 @@
     <string name="reader_theme_dark">Dunkel</string>
     <string name="reader_theme_amoled">AMOLED</string>
     <string name="reader_theme_sepia">Sepia</string>
-    <string name="reading_font_system_serif">Systemschrift mit Serifen</string>
     <string name="code_font_system_mono">Monospace-Systemschrift</string>
 </resources>

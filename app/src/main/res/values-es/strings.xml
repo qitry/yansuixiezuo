@@ -128,6 +128,5 @@
     <string name="reader_theme_dark">Oscuro</string>
     <string name="reader_theme_amoled">AMOLED</string>
     <string name="reader_theme_sepia">Sepia</string>
-    <string name="reading_font_system_serif">Fuente del sistema con serifas</string>
     <string name="code_font_system_mono">Fuente monoespaciada del sistema</string>
 </resources>

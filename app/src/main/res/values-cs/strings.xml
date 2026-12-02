@@ -129,6 +129,5 @@
     <string name="reader_theme_dark">Tmavý</string>
     <string name="reader_theme_amoled">AMOLED</string>
     <string name="reader_theme_sepia">Sépie</string>
-    <string name="reading_font_system_serif">Systémové patkové</string>
     <string name="code_font_system_mono">Systémové neproporcionální</string>
 </resources>
