@@ -149,17 +149,12 @@ fun AboutScreen(
                             icon = Icons.Rounded.Article,
                             onClick = onOpenAcknowledgements
                         )
-                        ActionRow(
+                        ExternalLinkRow(
                             position = SegmentPosition.Last,
-                            title = stringResource(R.string.about_license),
-                            subtitle = stringResource(R.string.about_license_subtitle),
+                            label = stringResource(R.string.about_license),
+                            url = "https://github.com/qitry/yansuixiezuo/blob/main/LICENSE",
                             icon = Icons.Rounded.Article,
-                            onClick = {
-                                // The license is part of the source distribution, not a
-                                // separate screen; the acknowledgements page carries the
-                                // third-party notices and links back to the repository.
-                                onOpenAcknowledgements()
-                            }
+                            subtitle = stringResource(R.string.about_license_subtitle)
                         )
                     }
                 }

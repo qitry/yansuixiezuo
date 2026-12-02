@@ -47,7 +47,7 @@ class EditorWebViewHost(
     private val onTextChanged: (String) -> Unit,
 ) {
 
-    private val paths = SafPathSpace(context.contentResolver)
+    private val paths = SafPathSpace(context)
 
     private val pageReady = CompletableDeferred<Unit>()
     private var ready = false

@@ -166,7 +166,7 @@ class WebViewDocumentHost(
      * Internal because a virtual path is an implementation detail of the pair, not an app-wide
      * currency; nothing outside this module has any use for one.
      */
-    internal val paths = SafPathSpace(context.contentResolver)
+    internal val paths = SafPathSpace(context)
 
     private val assetLoader = WebViewAssetLoader.Builder()
         // The vendored renderer: its modules, its stylesheets, and the host page itself.

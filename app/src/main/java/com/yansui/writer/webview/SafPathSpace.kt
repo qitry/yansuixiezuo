@@ -1,10 +1,14 @@
 package com.yansui.writer.webview
 
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.yansui.writer.data.FileAccessPreference
 import com.yansui.writer.file.DocumentSource
+import com.yansui.writer.file.FileAccessManager
 import com.yansui.writer.file.TextCodec
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
@@ -50,7 +54,9 @@ import java.util.concurrent.ConcurrentHashMap
  * thread for every image on the page while the reader coroutine is still resolving the document,
  * which is why every cache is concurrent.
  */
-class SafPathSpace(private val resolver: ContentResolver) {
+class SafPathSpace(private val context: Context) {
+
+    private val resolver: ContentResolver = context.contentResolver
 
     private val sources = ConcurrentHashMap<String, Source>()
 
@@ -114,6 +120,16 @@ class SafPathSpace(private val resolver: ContentResolver) {
     /** Bytes for a virtual path. The caller closes the stream. */
     fun openStream(virtualPath: String): InputStream? {
         val uri = resolve(virtualPath) ?: return null
+        if (uri.scheme == "file") {
+            val path = uri.path ?: return null
+            File(path).takeIf { it.canRead() }?.inputStream()?.let { return it }
+            // A path-backed workspace may live under /data and only be reachable through the
+            // root or Shizuku shell. The asset loader calls this from a background thread, so
+            // a blocking bridge here is bounded and does not touch the UI thread.
+            return runBlocking {
+                FileAccessManager.read(context, path, FileAccessPreference.System)
+            }?.inputStream()
+        }
         return runCatching { resolver.openInputStream(uri) }.getOrNull()
     }
 
