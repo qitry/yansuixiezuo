@@ -25,6 +25,15 @@ import { extendMarkdownIt as extendMarkdownItWithFrontMatter } from './frontMatt
 import { getMarkdownItConfig } from './config.js';
 import { asLocalResourceUri, isAbsolutePath } from './util.js';
 import { dirname, resolvePath } from './paths.js';
+
+const CONTENT_IMAGE_PREFIX = '/__mdr_image/';
+
+function encodeContentImageUri(uri) {
+    const bytes = new TextEncoder().encode(uri);
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
 /**
  * A table's own elements must not carry `dir="auto"`.
  *
@@ -271,6 +280,9 @@ export class MarkdownItEngine {
         try {
             if (href.startsWith('data:') || href.startsWith('mdr:')) {
                 return href;
+            }
+            if (/^content:/i.test(href)) {
+                return CONTENT_IMAGE_PREFIX + encodeContentImageUri(href);
             }
             // Support file:// links
             if (/^file:/i.test(href)) {

@@ -3,6 +3,7 @@ package com.yansui.writer.webview
 import com.yansui.writer.data.CodeFontPreference
 import com.yansui.writer.data.DEFAULT_FONT_SIZE_SP
 import com.yansui.writer.data.DEFAULT_LINE_HEIGHT
+import com.yansui.writer.data.ReaderThemePreference
 import com.yansui.writer.data.ReadingFontPreference
 import com.yansui.writer.data.UserPreferences
 import org.json.JSONObject
@@ -20,7 +21,7 @@ private const val MAX_EDITOR_FONT_SIZE = 96
  * multiplied out.
  */
 data class EditorSettings(
-    val dark: Boolean,
+    val theme: ReaderThemePreference,
     val fontFamily: String,
     val codeFontFamily: String,
     val fontSize: Int,
@@ -31,7 +32,15 @@ data class EditorSettings(
     val allowNetworkImages: Boolean = false,
 ) {
     internal fun toJson(): JSONObject = JSONObject().apply {
-        put("dark", dark)
+        put(
+            "theme",
+            when (theme) {
+                ReaderThemePreference.Light -> "light"
+                ReaderThemePreference.Dark -> "dark"
+                ReaderThemePreference.Sepia -> "sepia"
+                ReaderThemePreference.Amoled -> "amoled"
+            }
+        )
         put("allowNetworkImages", allowNetworkImages)
         put("fontFamily", fontFamily)
         put("codeFontFamily", codeFontFamily)
@@ -45,7 +54,7 @@ data class EditorSettings(
     companion object {
         fun from(
             preferences: UserPreferences,
-            isDark: Boolean,
+            theme: ReaderThemePreference,
             isMonospaced: Boolean,
             placeholder: String? = null,
             customReadingFontUrl: String? = null,
@@ -67,7 +76,7 @@ data class EditorSettings(
                 .takeIf { it.isFinite() && it > 0f }
                 ?: DEFAULT_LINE_HEIGHT
             return EditorSettings(
-                dark = isDark,
+                theme = theme,
                 // A source file is monospaced throughout; a Markdown document is prose with
                 // code blocks, and those take the code family through the page's own style.
                 fontFamily = if (isMonospaced) code else reading,

@@ -8,6 +8,9 @@ sealed class NavRoutes(val route: String) {
         fun createRoute(uri: String) = "viewer?uri=${Uri.encode(uri)}"
     }
     data object Settings : NavRoutes("settings")
+    data object Acknowledgements : NavRoutes("acknowledgements")
+    data object Permissions : NavRoutes("permissions")
+    data object Onboarding : NavRoutes("onboarding")
     data object Editor : NavRoutes("editor?uri={uri}") {
         fun createRoute(uri: String) = "editor?uri=${Uri.encode(uri)}"
     }

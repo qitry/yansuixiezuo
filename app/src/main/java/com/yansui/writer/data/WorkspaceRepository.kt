@@ -1,0 +1,138 @@
+package com.yansui.writer.data
+
+import android.content.ContentResolver
+import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
+import com.yansui.writer.file.DocumentType
+import com.yansui.writer.file.DocumentTypeResolver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.ArrayDeque
+
+data class WorkspaceFile(
+    val uri: String,
+    val displayName: String,
+    val relativePath: String,
+    val lastModified: Long,
+    val size: Long,
+)
+
+data class WorkspaceSnapshot(
+    val treeUri: String,
+    val name: String,
+    val files: List<WorkspaceFile>,
+    /** True when the safety cap stopped the scan; the UI can say the list is partial. */
+    val truncated: Boolean = false,
+)
+
+/**
+ * Recursively reads the text files under a workspace tree.
+ *
+ * The walk is iterative rather than recursive so a deep folder hierarchy cannot overflow the
+ * stack, and it is bounded by [MAX_FILES] so a workspace containing a build tree cannot stall the
+ * home screen. `DocumentsContract` is used directly rather than `DocumentFile` to avoid pulling a
+ * second file abstraction into the app for one query.
+ */
+class WorkspaceRepository(context: Context) {
+
+    private val resolver: ContentResolver = context.applicationContext.contentResolver
+
+    suspend fun scan(treeUriString: String): WorkspaceSnapshot? = withContext(Dispatchers.IO) {
+        val treeUri = runCatching { Uri.parse(treeUriString) }.getOrNull() ?: return@withContext null
+        val rootId = runCatching { DocumentsContract.getTreeDocumentId(treeUri) }.getOrNull()
+            ?: return@withContext null
+        val rootName = queryRootName(treeUri, rootId) ?: "工作区"
+        val files = mutableListOf<WorkspaceFile>()
+        val queue = ArrayDeque<Node>()
+        val visited = HashSet<String>()
+        var truncated = false
+
+        queue.add(Node(rootId, ""))
+        while (queue.isNotEmpty()) {
+            val node = queue.removeFirst()
+            if (!visited.add(node.documentId)) continue
+            val childrenUri = runCatching {
+                DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, node.documentId)
+            }.getOrNull() ?: continue
+            val projection = arrayOf(
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                DocumentsContract.Document.COLUMN_SIZE,
+            )
+            runCatching {
+                resolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+                    while (cursor.moveToNext()) {
+                        if (files.size >= MAX_FILES) {
+                            truncated = true
+                            return@use
+                        }
+                        val documentId = cursor.getString(0) ?: continue
+                        val displayName = cursor.getString(1) ?: continue
+                        val mimeType = cursor.getString(2)
+                        val lastModified = if (cursor.isNull(3)) 0L else cursor.getLong(3)
+                        val size = if (cursor.isNull(4)) 0L else cursor.getLong(4)
+                        val relativePath = if (node.relativePath.isEmpty()) {
+                            displayName
+                        } else {
+                            "${node.relativePath}/$displayName"
+                        }
+                        if (mimeType == DocumentsContract.Document.MIME_TYPE_DIR) {
+                            queue.add(Node(documentId, relativePath))
+                        } else if (isTextFile(displayName, mimeType)) {
+                            files.add(
+                                WorkspaceFile(
+                                    uri = DocumentsContract
+                                        .buildDocumentUriUsingTree(treeUri, documentId)
+                                        .toString(),
+                                    displayName = displayName,
+                                    relativePath = relativePath,
+                                    lastModified = lastModified,
+                                    size = size,
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        WorkspaceSnapshot(
+            treeUri = treeUri.toString(),
+            name = rootName,
+            files = files.sortedBy { it.relativePath.lowercase() },
+            truncated = truncated,
+        )
+    }
+
+    private fun queryRootName(treeUri: Uri, rootId: String): String? = runCatching {
+        val documentUri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootId)
+        resolver.query(
+            documentUri,
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()
+
+    private fun isTextFile(name: String, mimeType: String?): Boolean {
+        val type = DocumentTypeResolver.recognize(name, mimeType) ?: return false
+        return type != DocumentType.Binary
+    }
+
+    private data class Node(val documentId: String, val relativePath: String)
+
+    private companion object {
+        /**
+         * A safety valve, not a depth limit: the walk follows every folder level, but a workspace
+         * that happens to contain a generated build tree should not make the home screen build a
+         * list of tens of thousands of rows.
+         */
+        const val MAX_FILES = 2000
+    }
+}

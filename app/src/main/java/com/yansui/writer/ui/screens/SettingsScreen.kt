@@ -26,15 +26,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.Article
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.FormatAlignJustify
 import androidx.compose.material.icons.rounded.FormatLineSpacing
+import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Wallpaper
@@ -83,6 +86,7 @@ import com.yansui.writer.data.ReaderThemePreference
 import com.yansui.writer.data.ReadingFontPreference
 import com.yansui.writer.data.TextAlignmentPreference
 import com.yansui.writer.data.UserPreferences
+import com.yansui.writer.ui.expressive.ActionRow
 import com.yansui.writer.ui.expressive.AppIdentityRow
 import com.yansui.writer.ui.expressive.CollapsingLargeTopBar
 import com.yansui.writer.ui.expressive.ControlSettingsRow
@@ -96,6 +100,7 @@ import com.yansui.writer.ui.expressive.SliderSettingsRow
 import com.yansui.writer.ui.expressive.SwitchSettingsRow
 import com.yansui.writer.ui.expressive.rememberAppVersionLabel
 import com.yansui.writer.ui.expressive.rememberExpressiveScrollBehavior
+import com.yansui.writer.file.tryTakePersistablePermission
 import com.yansui.writer.ui.theme.resolveCodeFontFamily
 import com.yansui.writer.ui.theme.resolveReadingFontFamily
 import java.util.Locale
@@ -259,6 +264,8 @@ private fun ReaderPreviewCard(
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
+    onOpenAcknowledgements: () -> Unit = {},
+    onOpenPermissions: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.factory(
@@ -278,10 +285,27 @@ fun SettingsScreen(
     ) { uri ->
         if (uri != null) viewModel.importCustomFont(CustomFontSlot.Code, uri)
     }
+    val workspacePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            LocalContext.current.contentResolver.tryTakePersistablePermission(
+                uri,
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+            viewModel.setWorkspace(uri)
+        }
+    }
     val versionLabel = rememberAppVersionLabel(
         prefix = stringResource(R.string.settings_version_prefix),
         unknown = stringResource(R.string.settings_version_unknown)
     )
+    val workspaceLabel = preferences.workspaceTreeUri?.let { raw ->
+        runCatching {
+            Uri.decode(Uri.parse(raw).lastPathSegment.orEmpty())
+        }.getOrNull()?.takeIf { it.isNotBlank() }
+    } ?: stringResource(R.string.workspace_not_set)
 
     var fontSizeDraft by rememberSaveable(preferences.fontSizeSp) {
         mutableFloatStateOf(preferences.fontSizeSp)
@@ -511,6 +535,41 @@ fun SettingsScreen(
                 }
             }
 
+            // ── Workspace ──────────────────────────────────────────────
+            Column {
+                SectionHeader(stringResource(R.string.settings_section_workspace))
+                SegmentedGroup {
+                    ControlSettingsRow(
+                        position = SegmentPosition.Single,
+                        icon = Icons.Rounded.FolderOpen,
+                        title = stringResource(R.string.settings_workspace),
+                        subtitle = workspaceLabel
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(onClick = { workspacePicker.launch(null) }) {
+                                Text(
+                                    stringResource(
+                                        if (preferences.workspaceTreeUri == null) {
+                                            R.string.settings_workspace_choose
+                                        } else {
+                                            R.string.settings_workspace_change
+                                        }
+                                    )
+                                )
+                            }
+                            if (preferences.workspaceTreeUri != null) {
+                                TextButton(onClick = viewModel::clearWorkspace) {
+                                    Text(stringResource(R.string.settings_workspace_clear))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ── About ──────────────────────────────────────────────────
             Column {
                 SectionHeader(stringResource(R.string.settings_section_about))
@@ -520,6 +579,20 @@ fun SettingsScreen(
                         label = stringResource(R.string.settings_github),
                         url = GITHUB_REPO_URL,
                         icon = Icons.Rounded.Code
+                    )
+                    ActionRow(
+                        position = SegmentPosition.Middle,
+                        title = stringResource(R.string.settings_acknowledgements),
+                        subtitle = stringResource(R.string.settings_acknowledgements_subtitle),
+                        icon = Icons.Rounded.Article,
+                        onClick = onOpenAcknowledgements
+                    )
+                    ActionRow(
+                        position = SegmentPosition.Middle,
+                        title = stringResource(R.string.settings_permissions),
+                        subtitle = stringResource(R.string.settings_permissions_subtitle),
+                        icon = Icons.Rounded.Security,
+                        onClick = onOpenPermissions
                     )
                     AppIdentityRow(
                         position = SegmentPosition.Last,

@@ -65,6 +65,9 @@ class EditorWebViewHost(
         .addPathHandler(FONT_PREFIX, FontResourceHandler(context) { miss ->
             Log.w(TAG, "no font at $miss")
         })
+        .addPathHandler(IMAGE_PREFIX, ContentImageResourceHandler(context.contentResolver) { miss ->
+            Log.i(TAG, "no content image at $miss")
+        })
         .build()
 
     internal val webView: WebView = createWebView()
@@ -123,6 +126,24 @@ class EditorWebViewHost(
             webView.requestFocus()
             if (!awaitReady()) return@launch
             webView.evaluateJavascript("window.__yansuiEditor.focus()", null)
+        }
+    }
+
+    fun insertImage(alt: String, url: String) {
+        scope.launch(Dispatchers.Main) {
+            if (!awaitReady()) return@launch
+            call(
+                "insertImage",
+                JSONObject().put("alt", alt).put("url", url)
+            )
+        }
+    }
+
+    /** Opens CodeMirror's own find/replace panel; independent of the reader's search. */
+    fun openSearch() {
+        scope.launch(Dispatchers.Main) {
+            if (!awaitReady()) return@launch
+            webView.evaluateJavascript("window.__yansuiEditor.openSearch()", null)
         }
     }
 

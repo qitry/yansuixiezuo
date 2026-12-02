@@ -5,8 +5,12 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.yansui.writer.data.PreferencesRepository
 import com.yansui.writer.data.RecentFile
 import com.yansui.writer.data.RecentFilesRepository
+import com.yansui.writer.data.UserPreferences
+import com.yansui.writer.data.WorkspaceRepository
+import com.yansui.writer.data.WorkspaceSnapshot
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -19,14 +23,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+sealed interface WorkspaceUiState {
+    data object Loading : WorkspaceUiState
+    data object NoWorkspace : WorkspaceUiState
+    data class Ready(val snapshot: WorkspaceSnapshot) : WorkspaceUiState
+    data object Error : WorkspaceUiState
+}
+
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val recentFilesRepository = RecentFilesRepository.getInstance(application)
+    private val preferencesRepository = PreferencesRepository.getInstance(application)
+    private val workspaceRepository = WorkspaceRepository(application)
+
+    private val _workspace = MutableStateFlow<WorkspaceUiState>(WorkspaceUiState.Loading)
+    val workspace: StateFlow<WorkspaceUiState> = _workspace.asStateFlow()
+
+    val preferences: StateFlow<UserPreferences> = preferencesRepository.preferences
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS), UserPreferences())
+
+    private var workspaceTreeUri: String? = null
 
     private val _launchPickerSignal = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val launchPickerSignal: SharedFlow<Unit> = _launchPickerSignal.asSharedFlow()
-
-    private val _launchCreateSignal = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    val launchCreateSignal: SharedFlow<Unit> = _launchCreateSignal.asSharedFlow()
 
     private val _navigateToViewer = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val navigateToViewer: SharedFlow<String> = _navigateToViewer.asSharedFlow()
@@ -36,15 +54,46 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Null until the first DataStore emission, so the UI can avoid flashing the empty state. */
     val recentFiles: StateFlow<List<RecentFile>?> = recentFilesRepository.recentFiles
-        .map<List<RecentFile>, List<RecentFile>?> { it }
+        .map<List<RecentFile>, List<RecentFile>?> { it.take(3) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(SHARING_STOP_TIMEOUT_MS), null)
+
+    init {
+        viewModelScope.launch {
+            preferencesRepository.preferences.collect { prefs ->
+                val next = prefs.workspaceTreeUri
+                if (next != workspaceTreeUri) {
+                    workspaceTreeUri = next
+                    refreshWorkspace()
+                }
+            }
+        }
+    }
+
+    fun completeCoachMarks() {
+        viewModelScope.launch { preferencesRepository.setCoachMarksCompleted(true) }
+    }
+
+    fun refreshWorkspace() {
+        val treeUri = workspaceTreeUri
+        if (treeUri == null) {
+            _workspace.value = WorkspaceUiState.NoWorkspace
+            return
+        }
+        _workspace.value = WorkspaceUiState.Loading
+        viewModelScope.launch {
+            val snapshot = runCatching { workspaceRepository.scan(treeUri) }.getOrNull()
+            _workspace.value = if (snapshot == null) {
+                WorkspaceUiState.Error
+            } else {
+                WorkspaceUiState.Ready(snapshot)
+            }
+        }
+    }
+
+    fun currentWorkspaceTreeUri(): String? = workspaceTreeUri
 
     fun onOpenFileRequested() {
         _launchPickerSignal.tryEmit(Unit)
-    }
-
-    fun onNewFileRequested() {
-        _launchCreateSignal.tryEmit(Unit)
     }
 
     fun onFilePicked(uri: Uri?) {

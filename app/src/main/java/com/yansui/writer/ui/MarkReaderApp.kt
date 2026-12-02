@@ -23,14 +23,16 @@ import com.yansui.writer.ui.navigation.markReaderNavGraph
 fun MarkReaderApp(
     externalUri: String?,
     launchedExternally: Boolean,
-    externalUriNonce: Long = 0L
+    externalUriNonce: Long = 0L,
+    onboardingCompleted: Boolean = true
 ) {
     val navController = rememberNavController()
     val startDestination = rememberSaveable {
-        if (launchedExternally && !externalUri.isNullOrBlank()) {
-            NavRoutes.Viewer.createRoute(externalUri)
-        } else {
-            NavRoutes.Home.route
+        when {
+            launchedExternally && !externalUri.isNullOrBlank() ->
+                NavRoutes.Viewer.createRoute(externalUri)
+            !onboardingCompleted -> NavRoutes.Onboarding.route
+            else -> NavRoutes.Home.route
         }
     }
     var lastHandledNonce by rememberSaveable {

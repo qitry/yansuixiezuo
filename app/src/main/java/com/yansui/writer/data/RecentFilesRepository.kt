@@ -127,7 +127,7 @@ class RecentFilesRepository private constructor(private val context: Context) {
     }
 
     companion object {
-        private const val MAX_RECENT_FILES = 15
+        private const val MAX_RECENT_FILES = 3
 
         @Volatile
         private var instance: RecentFilesRepository? = null

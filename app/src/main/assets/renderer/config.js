@@ -99,7 +99,7 @@ const validators = {
     breaks: asBoolean,
     linkify: asBoolean,
     typographer: asBoolean,
-    theme: oneOf(['light', 'dark', 'system']),
+    theme: oneOf(['light', 'dark', 'system', 'sepia', 'amoled']),
     frontMatter: oneOf(['hide', 'codeBlock', 'table']),
     math: asBoolean,
     mermaid: asBoolean,

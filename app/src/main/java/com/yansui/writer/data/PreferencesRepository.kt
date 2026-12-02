@@ -31,6 +31,10 @@ class PreferencesRepository private constructor(private val context: Context) {
         val CUSTOM_READING_FONT_NAME = stringPreferencesKey("custom_reading_font_name")
         val CUSTOM_CODE_FONT_NAME = stringPreferencesKey("custom_code_font_name")
         val ALLOW_NETWORK_IMAGES = booleanPreferencesKey("allow_network_images")
+        val WORKSPACE_TREE_URI = stringPreferencesKey("workspace_tree_uri")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val COACH_MARKS_COMPLETED = booleanPreferencesKey("coach_marks_completed")
+        val DEMO_DOCUMENT_URI = stringPreferencesKey("demo_document_uri")
         val FONT_SIZE = floatPreferencesKey("font_size")
         val LINE_HEIGHT = floatPreferencesKey("line_height")
         val TEXT_ALIGNMENT = stringPreferencesKey("text_alignment")
@@ -93,6 +97,10 @@ class PreferencesRepository private constructor(private val context: Context) {
                 customReadingFontName = prefs[Keys.CUSTOM_READING_FONT_NAME],
                 customCodeFontName = prefs[Keys.CUSTOM_CODE_FONT_NAME],
                 allowNetworkImages = prefs[Keys.ALLOW_NETWORK_IMAGES] ?: false,
+                workspaceTreeUri = prefs[Keys.WORKSPACE_TREE_URI],
+                onboardingCompleted = prefs[Keys.ONBOARDING_COMPLETED] ?: false,
+                coachMarksCompleted = prefs[Keys.COACH_MARKS_COMPLETED] ?: false,
+                demoDocumentUri = prefs[Keys.DEMO_DOCUMENT_URI],
                 fontSizeSp = fontSize,
                 lineHeight = lineHeight,
                 textAlignment = alignment
@@ -149,6 +157,34 @@ class PreferencesRepository private constructor(private val context: Context) {
 
     suspend fun setAllowNetworkImages(enabled: Boolean) {
         context.dataStore.edit { it[Keys.ALLOW_NETWORK_IMAGES] = enabled }
+    }
+
+    suspend fun setWorkspaceTreeUri(uri: String?) {
+        context.dataStore.edit {
+            if (uri == null) {
+                it.remove(Keys.WORKSPACE_TREE_URI)
+            } else {
+                it[Keys.WORKSPACE_TREE_URI] = uri
+            }
+        }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.dataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun setCoachMarksCompleted(completed: Boolean) {
+        context.dataStore.edit { it[Keys.COACH_MARKS_COMPLETED] = completed }
+    }
+
+    suspend fun setDemoDocumentUri(uri: String?) {
+        context.dataStore.edit {
+            if (uri == null) {
+                it.remove(Keys.DEMO_DOCUMENT_URI)
+            } else {
+                it[Keys.DEMO_DOCUMENT_URI] = uri
+            }
+        }
     }
 
     suspend fun setFontSize(sizeSp: Float) {

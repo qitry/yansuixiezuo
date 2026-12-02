@@ -494,12 +494,15 @@ export class DocumentView {
     // ------------------------------------------------------------------------ theming
     applyTheme() {
         const mode = getConfig().theme;
-        const dark = mode === 'dark' || (mode === 'system' && this.systemDark.matches);
+        const dark = mode === 'dark' || mode === 'amoled' ||
+            (mode === 'system' && this.systemDark.matches);
         // On `<html>` too: theme.css defines the `--vscode-*` properties there, where VS Code
         // puts them and mermaid/vsCodeTheme.ts reads them, without needing `:has()`.
         for (const element of [this.themeRoot, this.themeRoot.ownerDocument.documentElement]) {
             element.classList.toggle('vscode-dark', dark);
             element.classList.toggle('vscode-light', !dark);
+            element.classList.toggle('mr-sepia', mode === 'sepia');
+            element.classList.toggle('mr-amoled', mode === 'amoled');
         }
         const background = rgbToHex(getComputedStyle(this.themeRoot).backgroundColor);
         this.emit('theme', { dark, background });

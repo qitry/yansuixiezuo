@@ -70,6 +70,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { repository.setAllowNetworkImages(enabled) }
     }
 
+    fun setWorkspace(uri: Uri) {
+        viewModelScope.launch { repository.setWorkspaceTreeUri(uri.toString()) }
+    }
+
+    fun clearWorkspace() {
+        viewModelScope.launch { repository.setWorkspaceTreeUri(null) }
+    }
+
     fun setFontSize(sizeSp: Float) {
         viewModelScope.launch { repository.setFontSize(sizeSp) }
     }

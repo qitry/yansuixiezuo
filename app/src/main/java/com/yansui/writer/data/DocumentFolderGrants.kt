@@ -42,4 +42,17 @@ object DocumentFolderGrants {
             .remove(KEY_PREFIX + key)
             .apply()
     }
+
+    /** Every document URI -> tree URI pair, for the permissions screen. */
+    fun all(context: Context): Map<String, String> =
+        context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+            .all
+            .mapNotNull { (key, value) ->
+                if (key.startsWith(KEY_PREFIX) && value is String) {
+                    key.removePrefix(KEY_PREFIX) to value
+                } else {
+                    null
+                }
+            }
+            .toMap()
 }

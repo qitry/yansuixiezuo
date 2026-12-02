@@ -1,6 +1,7 @@
 package com.yansui.writer.webview
 
 import com.yansui.writer.data.CodeFontPreference
+import com.yansui.writer.data.ReaderThemePreference
 import com.yansui.writer.data.ReadingFontPreference
 import com.yansui.writer.data.UserPreferences
 import com.yansui.writer.renderer.RendererAssets
@@ -102,7 +103,7 @@ class BundledFontsTest {
         leadingFamily(settings(UserPreferences(codeFont = font)).codeFontFamily)
 
     private fun settings(preferences: UserPreferences) =
-        rendererSettingsFor(preferences, isDark = false, isCodeBlockWrapEnabled = true)
+        rendererSettingsFor(preferences, ReaderThemePreference.Light, isCodeBlockWrapEnabled = true)
 
     private companion object {
 

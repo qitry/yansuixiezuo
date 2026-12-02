@@ -7,8 +7,11 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.navArgument
 import androidx.navigation.compose.composable
+import com.yansui.writer.ui.screens.AcknowledgementsScreen
 import com.yansui.writer.ui.screens.EditorScreen
 import com.yansui.writer.ui.screens.HomeScreen
+import com.yansui.writer.ui.screens.OnboardingScreen
+import com.yansui.writer.ui.screens.PermissionsScreen
 import com.yansui.writer.ui.screens.SettingsScreen
 import com.yansui.writer.ui.screens.ViewerScreen
 
@@ -16,6 +19,16 @@ fun NavGraphBuilder.markReaderNavGraph(
     navController: NavController,
     externalUri: String?
 ) {
+    composable(NavRoutes.Onboarding.route) {
+        OnboardingScreen(
+            onComplete = { _ ->
+                navController.navigate(NavRoutes.Home.route) {
+                    popUpTo(NavRoutes.Onboarding.route) { inclusive = true }
+                }
+            }
+        )
+    }
+
     composable(NavRoutes.Home.route) {
         HomeScreen(
             onOpenSettings = { navController.navigateToSettings() },
@@ -54,8 +67,26 @@ fun NavGraphBuilder.markReaderNavGraph(
 
     composable(NavRoutes.Settings.route) {
         SettingsScreen(
-            onNavigateBack = { navController.popBackStack() }
+            onNavigateBack = { navController.popBackStack() },
+            onOpenAcknowledgements = {
+                navController.navigate(NavRoutes.Acknowledgements.route) {
+                    launchSingleTop = true
+                }
+            },
+            onOpenPermissions = {
+                navController.navigate(NavRoutes.Permissions.route) {
+                    launchSingleTop = true
+                }
+            }
         )
+    }
+
+    composable(NavRoutes.Acknowledgements.route) {
+        AcknowledgementsScreen(onNavigateBack = { navController.popBackStack() })
+    }
+
+    composable(NavRoutes.Permissions.route) {
+        PermissionsScreen(onNavigateBack = { navController.popBackStack() })
     }
 
     composable(

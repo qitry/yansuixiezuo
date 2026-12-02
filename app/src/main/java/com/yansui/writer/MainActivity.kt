@@ -87,7 +87,8 @@ class MainActivity : ComponentActivity() {
                     MarkReaderApp(
                         externalUri = externalUri,
                         launchedExternally = launchedExternally,
-                        externalUriNonce = externalUriNonce
+                        externalUriNonce = externalUriNonce,
+                        onboardingCompleted = preferences.onboardingCompleted
                     )
                 }
             }

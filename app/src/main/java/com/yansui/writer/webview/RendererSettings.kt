@@ -6,6 +6,8 @@ import org.json.JSONObject
 enum class RendererTheme(internal val wire: String) {
     LIGHT("light"),
     DARK("dark"),
+    SEPIA("sepia"),
+    AMOLED("amoled"),
 
     /** Follows the WebView's `prefers-color-scheme`, which follows the system. */
     SYSTEM("system"),

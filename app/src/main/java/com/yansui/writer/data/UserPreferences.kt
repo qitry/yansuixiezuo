@@ -57,6 +57,14 @@ data class UserPreferences(
      * images while the setting stays enabled.
      */
     val allowNetworkImages: Boolean = false,
+    /** SAF tree URI selected as the workspace, or null when no workspace is set. */
+    val workspaceTreeUri: String? = null,
+    /** First-run pages have been completed. */
+    val onboardingCompleted: Boolean = false,
+    /** The post-onboarding coach-mark tour has been completed or skipped. */
+    val coachMarksCompleted: Boolean = false,
+    /** URI of the demo document created by onboarding, used by the editor tour. */
+    val demoDocumentUri: String? = null,
     val fontSizeSp: Float = DEFAULT_FONT_SIZE_SP,
     val lineHeight: Float = DEFAULT_LINE_HEIGHT,
     val textAlignment: TextAlignmentPreference = TextAlignmentPreference.Left

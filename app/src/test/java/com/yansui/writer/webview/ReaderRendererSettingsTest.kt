@@ -16,9 +16,9 @@ class ReaderRendererSettingsTest {
 
     private fun settings(
         preferences: UserPreferences = UserPreferences(),
-        isDark: Boolean = false,
+        theme: ReaderThemePreference = ReaderThemePreference.Light,
         wrap: Boolean = true,
-    ) = rendererSettingsFor(preferences, isDark, wrap)
+    ) = rendererSettingsFor(preferences, theme, wrap)
 
     @Test
     fun `line height crosses as pixels, not as the multiplier`() {
@@ -43,20 +43,23 @@ class ReaderRendererSettingsTest {
     }
 
     @Test
-    fun `sepia reads as light and amoled as dark, the only two palettes there are`() {
-        val sepia = UserPreferences(readerLightTheme = ReaderThemePreference.Sepia)
-        val amoled = UserPreferences(readerDarkTheme = ReaderThemePreference.Amoled)
-
-        assertEquals(RendererTheme.LIGHT, settings(sepia, isDark = false).theme)
-        assertEquals(RendererTheme.DARK, settings(amoled, isDark = true).theme)
+    fun `sepia and amoled travel as their own palettes`() {
+        assertEquals(
+            RendererTheme.SEPIA,
+            settings(theme = ReaderThemePreference.Sepia).theme
+        )
+        assertEquals(
+            RendererTheme.AMOLED,
+            settings(theme = ReaderThemePreference.Amoled).theme
+        )
     }
 
     @Test
     fun `the theme is stated, never left to the page to guess`() {
         // SYSTEM would follow the WebView's own prefers-color-scheme and ignore the reader's
         // in-app dark override.
-        assertEquals(RendererTheme.LIGHT, settings(isDark = false).theme)
-        assertEquals(RendererTheme.DARK, settings(isDark = true).theme)
+        assertEquals(RendererTheme.LIGHT, settings(theme = ReaderThemePreference.Light).theme)
+        assertEquals(RendererTheme.DARK, settings(theme = ReaderThemePreference.Dark).theme)
     }
 
     @Test
@@ -80,7 +83,7 @@ class ReaderRendererSettingsTest {
                 readingFont = ReadingFontPreference.Custom,
                 codeFont = CodeFontPreference.Custom
             ),
-            isDark = false,
+            theme = ReaderThemePreference.Light,
             isCodeBlockWrapEnabled = true,
             customReadingFontUrl = "/__mdr_fonts/custom_reading.ttf?v=1",
             customCodeFontUrl = "/__mdr_fonts/custom_code.ttf?v=2"

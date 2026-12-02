@@ -367,9 +367,12 @@ async function buildExportHtml(request) {
 	setDocumentHtml(container, output.html, output.resolveResource);
 	await prepareContentForExport(container);
 
-	const dark = settings.theme === 'dark'
-		|| (settings.theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+	const dark = settings.theme === 'dark' || settings.theme === 'amoled'
+		|| (settings.theme !== 'light' && settings.theme !== 'sepia'
+			&& window.matchMedia('(prefers-color-scheme: dark)').matches);
 	const bodyClasses = [dark ? 'vscode-dark' : 'vscode-light'];
+	if (settings.theme === 'sepia') bodyClasses.push('mr-sepia');
+	if (settings.theme === 'amoled') bodyClasses.push('mr-amoled');
 	if (settings.wordWrap) {
 		bodyClasses.push('wordWrap');
 	}

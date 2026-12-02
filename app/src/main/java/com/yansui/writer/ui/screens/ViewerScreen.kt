@@ -865,7 +865,7 @@ fun ViewerScreen(
                                 treeUri = treeUri?.toString(),
                                 settings = rendererSettingsFor(
                                     preferences = prefs,
-                                    isDark = isSurfaceDark,
+                                    theme = activeReaderTheme,
                                     isCodeBlockWrapEnabled = isCodeBlockWrapEnabled,
                                     customReadingFontUrl = CustomFontStore.webUrl(
                                         context,
@@ -1022,7 +1022,7 @@ fun ViewerScreen(
 
     val exportSettings = rendererSettingsFor(
         preferences = prefs,
-        isDark = isSurfaceDark,
+        theme = activeReaderTheme,
         isCodeBlockWrapEnabled = isCodeBlockWrapEnabled,
         customReadingFontUrl = CustomFontStore.webUrl(context, CustomFontSlot.Reading),
         customCodeFontUrl = CustomFontStore.webUrl(context, CustomFontSlot.Code)

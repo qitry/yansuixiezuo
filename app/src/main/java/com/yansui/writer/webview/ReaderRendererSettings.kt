@@ -2,6 +2,7 @@ package com.yansui.writer.webview
 
 import com.yansui.writer.data.CodeFontPreference
 import com.yansui.writer.data.DEFAULT_LINE_HEIGHT
+import com.yansui.writer.data.ReaderThemePreference
 import com.yansui.writer.data.ReadingFontPreference
 import com.yansui.writer.data.UserPreferences
 import kotlin.math.roundToInt
@@ -27,7 +28,7 @@ import kotlin.math.roundToInt
  */
 fun rendererSettingsFor(
     preferences: UserPreferences,
-    isDark: Boolean,
+    theme: ReaderThemePreference,
     isCodeBlockWrapEnabled: Boolean,
     customReadingFontUrl: String? = null,
     customCodeFontUrl: String? = null,
@@ -50,7 +51,12 @@ fun rendererSettingsFor(
         preferences.codeFont == CodeFontPreference.Custom
     }
     return RendererSettings(
-        theme = if (isDark) RendererTheme.DARK else RendererTheme.LIGHT,
+        theme = when (theme) {
+            ReaderThemePreference.Light -> RendererTheme.LIGHT
+            ReaderThemePreference.Dark -> RendererTheme.DARK
+            ReaderThemePreference.Sepia -> RendererTheme.SEPIA
+            ReaderThemePreference.Amoled -> RendererTheme.AMOLED
+        },
         wordWrap = isCodeBlockWrapEnabled,
         fontSize = fontSize,
         lineHeight = lineHeight.coerceIn(MIN_LINE_HEIGHT, MAX_LINE_HEIGHT),

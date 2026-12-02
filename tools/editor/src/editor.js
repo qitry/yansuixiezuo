@@ -31,7 +31,7 @@ import {
     indentWithTab
 } from "@codemirror/commands";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import { searchKeymap } from "@codemirror/search";
+import { openSearchPanel, searchKeymap } from "@codemirror/search";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
@@ -286,9 +286,20 @@ function findCodeRanges(text) {
  * virtual space the reader uses, so `./assets/pic.png` resolves beside the open document.
  * Remote URLs only resolve when the reader has opted into network images.
  */
+function contentImageUrl(uri) {
+    const bytes = new TextEncoder().encode(uri);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return "/__mdr_image/" + btoa(binary)
+        .replace(/\+/g, "-")
+        .replace(/\//g, "_")
+        .replace(/=+$/, "");
+}
+
 function resolveImageUrl(url) {
     if (!url) return null;
     if (/^data:image\//i.test(url)) return url;
+    if (/^content:/i.test(url)) return contentImageUrl(url);
     if (/^(?:https?:)?\/\//i.test(url)) return allowNetworkImages ? url : null;
     if (!documentPath) return null;
 
@@ -368,26 +379,50 @@ function editorTheme(dark) {
     }, { dark });
 }
 
-function applyPalette(dark) {
-    const palette = dark ? {
-        bg: "#1f1f1f", fg: "#d4d4d4", caret: "#aeafad", selection: "#264f78",
-        activeLine: "#ffffff08", placeholder: "#7a7a7a", muted: "#9a9a9a",
-        imageBg: "#ffffff08", codeBg: "#2b2b2b", codeBorder: "#3f3f3f",
-        heading: "#e8e8e8", link: "#4daafc", url: "#7f9fbf", code: "#ce9178",
-        quote: "#9a9a9a", list: "#d4d4d4", meta: "#858585",
-        comment: "#6a9955", keyword: "#569cd6", atom: "#4fc1ff",
-        number: "#b5cea8", string: "#ce9178", type: "#4ec9b0",
-        property: "#9cdcfe", variable: "#d4d4d4", operator: "#d4d4d4"
-    } : {
-        bg: "#ffffff", fg: "#24292f", caret: "#24292f", selection: "#b6d7ff",
-        activeLine: "#00000006", placeholder: "#8c959f", muted: "#6e7781",
-        imageBg: "#f6f8fa", codeBg: "#f6f8fa", codeBorder: "#d0d7de",
-        heading: "#1f2328", link: "#0969da", url: "#57606a", code: "#953800",
-        quote: "#57606a", list: "#24292f", meta: "#6e7781",
-        comment: "#6e7781", keyword: "#cf222e", atom: "#0550ae",
-        number: "#0550ae", string: "#0a3069", type: "#8250df",
-        property: "#0550ae", variable: "#24292f", operator: "#24292f"
+function applyPalette(theme) {
+    const palettes = {
+        light: {
+            bg: "#ffffff", fg: "#24292f", caret: "#24292f", selection: "#b6d7ff",
+            activeLine: "#00000006", placeholder: "#8c959f", muted: "#6e7781",
+            imageBg: "#f6f8fa", codeBg: "#f6f8fa", codeBorder: "#d0d7de",
+            heading: "#1f2328", link: "#0969da", url: "#57606a", code: "#953800",
+            quote: "#57606a", list: "#24292f", meta: "#6e7781",
+            comment: "#6e7781", keyword: "#cf222e", atom: "#0550ae",
+            number: "#0550ae", string: "#0a3069", type: "#8250df",
+            property: "#0550ae", variable: "#24292f", operator: "#24292f"
+        },
+        dark: {
+            bg: "#1f1f1f", fg: "#d4d4d4", caret: "#aeafad", selection: "#264f78",
+            activeLine: "#ffffff08", placeholder: "#7a7a7a", muted: "#9a9a9a",
+            imageBg: "#ffffff08", codeBg: "#2b2b2b", codeBorder: "#3f3f3f",
+            heading: "#e8e8e8", link: "#4daafc", url: "#7f9fbf", code: "#ce9178",
+            quote: "#9a9a9a", list: "#d4d4d4", meta: "#858585",
+            comment: "#6a9955", keyword: "#569cd6", atom: "#4fc1ff",
+            number: "#b5cea8", string: "#ce9178", type: "#4ec9b0",
+            property: "#9cdcfe", variable: "#d4d4d4", operator: "#d4d4d4"
+        },
+        sepia: {
+            bg: "#f4ecd8", fg: "#433422", caret: "#6f4520", selection: "#d9c49c",
+            activeLine: "#a8895f12", placeholder: "#8d7b63", muted: "#7b664d",
+            imageBg: "#eadfc8", codeBg: "#eadfc8", codeBorder: "#d6c7aa",
+            heading: "#3c2d1c", link: "#8a5a2b", url: "#7b664d", code: "#9a4f22",
+            quote: "#6f5b43", list: "#433422", meta: "#8d7b63",
+            comment: "#7c8b6a", keyword: "#9a4f22", atom: "#6f4520",
+            number: "#8a5a2b", string: "#7a4b23", type: "#6d5a86",
+            property: "#6f4520", variable: "#433422", operator: "#6f4520"
+        },
+        amoled: {
+            bg: "#000000", fg: "#d4d4d4", caret: "#d4d4d4", selection: "#264f78",
+            activeLine: "#ffffff08", placeholder: "#777777", muted: "#9a9a9a",
+            imageBg: "#0a0a0a", codeBg: "#0a0a0a", codeBorder: "#2a2a2a",
+            heading: "#f0f0f0", link: "#4daafc", url: "#7f9fbf", code: "#ce9178",
+            quote: "#9a9a9a", list: "#d4d4d4", meta: "#858585",
+            comment: "#6a9955", keyword: "#569cd6", atom: "#4fc1ff",
+            number: "#b5cea8", string: "#ce9178", type: "#4ec9b0",
+            property: "#9cdcfe", variable: "#d4d4d4", operator: "#d4d4d4"
+        }
     };
+    const palette = palettes[theme] || palettes.light;
     const root = document.documentElement;
     root.style.setProperty("--editor-bg", palette.bg);
     root.style.setProperty("--editor-fg", palette.fg);
@@ -415,7 +450,7 @@ function applyPalette(dark) {
     root.style.setProperty("--code-property", palette.property);
     root.style.setProperty("--code-variable", palette.variable);
     root.style.setProperty("--code-operator", palette.operator);
-    return dark;
+    return theme === "dark" || theme === "amoled";
 }
 
 function customFontFace(family, url) {
@@ -488,6 +523,23 @@ const extensions = [
         autocapitalize: "sentences",
         autocorrect: "on"
     }),
+    EditorState.phrases.of({
+        "Find": "查找",
+        "Replace": "替换",
+        "next": "下一个",
+        "previous": "上一个",
+        "all": "全部",
+        "match case": "区分大小写",
+        "regexp": "正则",
+        "by word": "全词匹配",
+        "replace": "替换",
+        "replace all": "全部替换",
+        "close": "关闭",
+        "current match": "当前匹配",
+        "replaced $ matches": "已替换 $ 处",
+        "replaced match on line $": "已替换第 $ 行的匹配",
+        "on line": "行"
+    }),
     EditorView.updateListener.of(update => {
         if (update.docChanged) scheduleChange();
     })
@@ -498,7 +550,7 @@ const view = new EditorView({
     parent: document.getElementById("editor")
 });
 
-applyPalette(false);
+applyPalette("light");
 
 function scheduleChange() {
     if (suppressChange) return;
@@ -583,7 +635,8 @@ function applySettings(settings) {
     currentSettings = settings;
     const networkChanged = allowNetworkImages !== Boolean(settings.allowNetworkImages);
     allowNetworkImages = Boolean(settings.allowNetworkImages);
-    const dark = applyPalette(Boolean(settings.dark));
+    const theme = settings.theme || (settings.dark ? "dark" : "light");
+    const dark = applyPalette(theme);
     view.dispatch({
         effects: [
             themeCompartment.reconfigure(editorTheme(dark)),
@@ -614,6 +667,23 @@ window.__yansuiEditor = {
         applySettings(settings);
     },
     applyFormat,
+    insertImage(json) {
+        const payload = typeof json === "string" ? JSON.parse(json) : json;
+        const alt = String(payload.alt ?? "").replace(/]/g, "\\]");
+        const url = String(payload.url ?? "");
+        if (!url) return;
+        const markdown = `![${alt}](${url})`;
+        const selection = view.state.selection.main;
+        view.dispatch({
+            changes: { from: selection.from, to: selection.to, insert: markdown },
+            selection: { anchor: selection.from + markdown.length }
+        });
+        view.focus();
+    },
+    openSearch() {
+        openSearchPanel(view);
+        view.focus();
+    },
     debug() {
         return {
             ranges: view.visibleRanges,

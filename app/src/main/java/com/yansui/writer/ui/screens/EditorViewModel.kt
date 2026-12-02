@@ -16,6 +16,7 @@ import com.yansui.writer.file.TextEncoding
 import com.yansui.writer.file.TextCodec
 import com.yansui.writer.file.tryTakePersistablePermission
 import com.yansui.writer.data.AppThemeModePreference
+import com.yansui.writer.data.ReaderThemePreference
 import com.yansui.writer.data.PreferencesRepository
 import com.yansui.writer.data.RecentFilesRepository
 import com.yansui.writer.data.UserPreferences
@@ -74,7 +75,7 @@ data class EditorUiState(
      * Markwon preview did: that ignores an explicit Light or Dark setting, so a document could
      * render in the opposite palette to the app around it.
      */
-    val isPreviewDark: Boolean = false,
+    val previewTheme: ReaderThemePreference = ReaderThemePreference.Light,
     /** Null once a document has loaded means it cannot be written back — see [SaveResult.UnknownEncoding]. */
     val encoding: TextEncoding? = null,
     val activeTab: EditorTab = EditorTab.Edit,
@@ -116,7 +117,7 @@ class EditorViewModel(
     fun onSystemDarkThemeChanged(isDark: Boolean) {
         if (systemDarkTheme == isDark) return
         systemDarkTheme = isDark
-        _uiState.value = _uiState.value.copy(isPreviewDark = isPreviewDark())
+        _uiState.value = _uiState.value.copy(previewTheme = previewTheme())
     }
 
     private fun observePreferences() {
@@ -124,7 +125,7 @@ class EditorViewModel(
             repository.preferences.collect { prefs ->
                 _uiState.value = _uiState.value.copy(
                     userPreferences = prefs,
-                    isPreviewDark = isPreviewDark(prefs)
+                    previewTheme = previewTheme(prefs)
                 )
             }
         }
@@ -171,6 +172,10 @@ class EditorViewModel(
         if (isPreviewShowing()) {
             viewModelScope.launch { renderPreview(text) }
         }
+    }
+
+    fun completeCoachMarks() {
+        viewModelScope.launch { repository.setCoachMarksCompleted(true) }
     }
 
     fun onTabChanged(tab: EditorTab) {
@@ -283,13 +288,18 @@ class EditorViewModel(
         )
     }
 
-    /** The palette the preview renders in: the app's theme mode, resolved against the system. */
-    private fun isPreviewDark(
+    /**
+     * The reader palette the editor and preview should use: the app's light/dark mode chooses
+     * between the two reader themes, rather than collapsing Sepia and AMOLED into "light" and
+     * "dark" booleans.
+     */
+    private fun previewTheme(
         prefs: UserPreferences = _uiState.value.userPreferences,
-    ): Boolean = when (prefs.appThemeMode) {
-        AppThemeModePreference.Dark -> true
-        AppThemeModePreference.Light -> false
-        AppThemeModePreference.System -> systemDarkTheme
+    ): ReaderThemePreference = when (prefs.appThemeMode) {
+        AppThemeModePreference.Dark -> prefs.readerDarkTheme
+        AppThemeModePreference.Light -> prefs.readerLightTheme
+        AppThemeModePreference.System ->
+            if (systemDarkTheme) prefs.readerDarkTheme else prefs.readerLightTheme
     }
 
     /** As [withFormat], for the format a document named [fileName] resolves to. */
