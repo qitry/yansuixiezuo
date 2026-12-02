@@ -230,7 +230,7 @@ fun EditorScreen(
             customCodeFontUrl = customCodeFontUrl
         )
     }
-    LaunchedEffect(editorHost, editorSettings) {
+    LaunchedEffect(editorHost, editorSettings, uiState.isLoading) {
         if (!uiState.isLoading) editorHost.applySettings(editorSettings)
     }
 
