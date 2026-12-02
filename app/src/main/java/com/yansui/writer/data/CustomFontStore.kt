@@ -45,6 +45,14 @@ object CustomFontStore {
     const val MAX_FONT_BYTES = 30L * 1024 * 1024
 
     private const val DIRECTORY = "custom_fonts"
+    private const val COPY_BUFFER_BYTES = 64 * 1024
+    private const val HEADER_BYTES = 4
+    private const val MAGIC_TRUETYPE = 0x00010000
+    private const val MAGIC_OPENTYPE = 0x4F54544F
+    private const val MAGIC_TRUETYPE_LEGACY = 0x74727565
+    private const val MAGIC_COLLECTION = 0x74746366
+
+    private enum class CopyOutcome { Copied, TooLarge, Failed }
 
     fun fontFile(context: Context, slot: CustomFontSlot): File =
         File(File(context.filesDir, DIRECTORY), slot.fileName)
@@ -77,37 +85,67 @@ object CustomFontStore {
      * validated. Runs on the caller's thread; the settings view model moves it to IO.
      */
     fun import(context: Context, slot: CustomFontSlot, uri: Uri): CustomFontImportResult {
-        val resolver = context.contentResolver
         val displayName = queryDisplayName(context, uri) ?: slot.fileName
         val target = fontFile(context, slot)
         val temporary = File(target.parentFile, "${slot.fileName}.tmp")
         temporary.parentFile?.mkdirs()
 
-        val copied = try {
-            resolver.openInputStream(uri)?.use { input ->
-                temporary.outputStream().use { output -> copyBounded(input, output) }
-            } ?: return CustomFontImportResult.Failed
-        } catch (_: IOException) {
+        val outcome = copyFrom(context, uri, temporary)
+        if (outcome != CopyOutcome.Copied) {
             temporary.delete()
-            return CustomFontImportResult.Failed
-        } catch (_: SecurityException) {
-            temporary.delete()
-            return CustomFontImportResult.Failed
-        }
-
-        if (copied == null) {
-            temporary.delete()
-            return CustomFontImportResult.TooLarge
-        }
-        if (!copied) {
-            temporary.delete()
-            return CustomFontImportResult.Failed
+            return if (outcome == CopyOutcome.TooLarge) {
+                CustomFontImportResult.TooLarge
+            } else {
+                CustomFontImportResult.Failed
+            }
         }
         if (!looksLikeFont(temporary)) {
             temporary.delete()
             return CustomFontImportResult.Invalid
         }
+        return install(temporary, target, displayName)
+    }
 
+    fun clear(context: Context, slot: CustomFontSlot) {
+        fontFile(context, slot).delete()
+    }
+
+    private fun copyFrom(context: Context, uri: Uri, target: File): CopyOutcome {
+        val source = try {
+            context.contentResolver.openInputStream(uri)
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        } ?: return CopyOutcome.Failed
+
+        return source.use { input ->
+            try {
+                target.outputStream().use { output -> copyBounded(input, output) }
+            } catch (_: IOException) {
+                CopyOutcome.Failed
+            }
+        }
+    }
+
+    private fun copyBounded(input: InputStream, output: OutputStream): CopyOutcome {
+        val buffer = ByteArray(COPY_BUFFER_BYTES)
+        var total = 0L
+        while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            total += read
+            if (total > MAX_FONT_BYTES) return CopyOutcome.TooLarge
+            output.write(buffer, 0, read)
+        }
+        return if (total > 0) CopyOutcome.Copied else CopyOutcome.Failed
+    }
+
+    private fun install(
+        temporary: File,
+        target: File,
+        displayName: String,
+    ): CustomFontImportResult {
         if (target.exists() && !target.delete()) {
             temporary.delete()
             return CustomFontImportResult.Failed
@@ -120,38 +158,17 @@ object CustomFontStore {
         return CustomFontImportResult.Success(displayName)
     }
 
-    fun clear(context: Context, slot: CustomFontSlot) {
-        fontFile(context, slot).delete()
-    }
-
-    /** Null when the stream exceeded [MAX_FONT_BYTES]; false when it was empty. */
-    private fun copyBounded(input: InputStream, output: OutputStream): Boolean? {
-        val buffer = ByteArray(64 * 1024)
-        var total = 0L
-        while (true) {
-            val read = input.read(buffer)
-            if (read < 0) break
-            total += read
-            if (total > MAX_FONT_BYTES) return null
-            output.write(buffer, 0, read)
-        }
-        return total > 0
-    }
-
     private fun looksLikeFont(file: File): Boolean {
         if (!file.isFile || file.length() <= 0) return false
-        val header = ByteArray(4)
+        val header = ByteArray(HEADER_BYTES)
         val read = runCatching {
             FileInputStream(file).use { it.read(header) }
         }.getOrDefault(0)
-        if (read < 4) return false
-        val magic = ((header[0].toInt() and 0xFF) shl 24) or
-            ((header[1].toInt() and 0xFF) shl 16) or
-            ((header[2].toInt() and 0xFF) shl 8) or
-            (header[3].toInt() and 0xFF)
+        if (read < HEADER_BYTES) return false
+        val magic = java.nio.ByteBuffer.wrap(header).int
         // TrueType, OpenType/CFF, the older "true" tag, and a TrueType collection.
-        val known = magic == 0x00010000 || magic == 0x4F54544F ||
-            magic == 0x74727565 || magic == 0x74746366
+        val known = magic == MAGIC_TRUETYPE || magic == MAGIC_OPENTYPE ||
+            magic == MAGIC_TRUETYPE_LEGACY || magic == MAGIC_COLLECTION
         if (!known) return false
         // The magic only says the header is shaped like a font. Let the platform parse it too,
         // because a truncated table directory passes the first check and fails every glyph.

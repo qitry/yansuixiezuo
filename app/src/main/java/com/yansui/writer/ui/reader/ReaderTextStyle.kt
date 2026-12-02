@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.graphics.text.LineBreaker
 import android.os.Build
 import android.widget.TextView
+import androidx.annotation.FontRes
 import androidx.core.content.res.ResourcesCompat
 import com.yansui.writer.R
 import com.yansui.writer.data.CodeFontPreference
@@ -19,32 +20,34 @@ internal fun resolveTypeface(
     readingFont: ReadingFontPreference,
     codeFont: CodeFontPreference
 ): Typeface = if (isMonospaced) {
-    when (codeFont) {
-        CodeFontPreference.JetBrainsMono -> try {
-            ResourcesCompat.getFont(
-                context, R.font.jetbrains_mono_regular
-            ) ?: Typeface.MONOSPACE
-        } catch (_: Exception) { Typeface.MONOSPACE }
-        CodeFontPreference.SystemMono -> Typeface.MONOSPACE
-        CodeFontPreference.Custom ->
-            CustomFontStore.typeface(context, CustomFontSlot.Code) ?: Typeface.MONOSPACE
-    }
+    codeTypeface(context, codeFont)
 } else {
-    when (readingFont) {
-        ReadingFontPreference.LxgwWenkai -> try {
-            ResourcesCompat.getFont(
-                context, R.font.lxgw_wenkai_regular
-            ) ?: Typeface.SERIF
-        } catch (_: Exception) { Typeface.SERIF }
-        ReadingFontPreference.HarmonyOS -> try {
-            ResourcesCompat.getFont(
-                context, R.font.harmonyos_sans_sc_regular
-            ) ?: Typeface.SANS_SERIF
-        } catch (_: Exception) { Typeface.SANS_SERIF }
-        ReadingFontPreference.Custom ->
-            CustomFontStore.typeface(context, CustomFontSlot.Reading) ?: Typeface.SERIF
-    }
+    readingTypeface(context, readingFont)
 }
+
+private fun codeTypeface(context: Context, font: CodeFontPreference): Typeface = when (font) {
+    CodeFontPreference.JetBrainsMono ->
+        loadFont(context, R.font.jetbrains_mono_regular, Typeface.MONOSPACE)
+    CodeFontPreference.SystemMono -> Typeface.MONOSPACE
+    CodeFontPreference.Custom ->
+        CustomFontStore.typeface(context, CustomFontSlot.Code) ?: Typeface.MONOSPACE
+}
+
+private fun readingTypeface(context: Context, font: ReadingFontPreference): Typeface = when (font) {
+    ReadingFontPreference.LxgwWenkai ->
+        loadFont(context, R.font.lxgw_wenkai_regular, Typeface.SERIF)
+    ReadingFontPreference.HarmonyOS ->
+        loadFont(context, R.font.harmonyos_sans_sc_regular, Typeface.SANS_SERIF)
+    ReadingFontPreference.Custom ->
+        CustomFontStore.typeface(context, CustomFontSlot.Reading) ?: Typeface.SERIF
+}
+
+private fun loadFont(context: Context, @FontRes id: Int, fallback: Typeface): Typeface =
+    try {
+        ResourcesCompat.getFont(context, id) ?: fallback
+    } catch (_: Exception) {
+        fallback
+    }
 
 internal fun applyStyleToTextView(
     tv: TextView,

@@ -6,6 +6,9 @@ import com.yansui.writer.data.UserPreferences
 import org.json.JSONObject
 import kotlin.math.roundToInt
 
+private const val MIN_EDITOR_FONT_SIZE = 6
+private const val MAX_EDITOR_FONT_SIZE = 96
+
 /**
  * The editor page's typography and palette.
  *
@@ -58,7 +61,9 @@ data class EditorSettings(
                 // code blocks, and those take the code family through the page's own style.
                 fontFamily = if (isMonospaced) code else reading,
                 codeFontFamily = code,
-                fontSize = preferences.fontSizeSp.roundToInt().coerceIn(6, 96),
+                fontSize = preferences.fontSizeSp
+                    .roundToInt()
+                    .coerceIn(MIN_EDITOR_FONT_SIZE, MAX_EDITOR_FONT_SIZE),
                 lineHeight = preferences.lineHeight,
                 placeholder = placeholder,
                 customReadingFontUrl = readingCustomUrl,

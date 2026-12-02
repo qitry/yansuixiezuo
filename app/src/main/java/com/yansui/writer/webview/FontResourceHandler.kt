@@ -51,19 +51,27 @@ internal class FontResourceHandler(
 
     override fun handle(path: String): WebResourceResponse {
         val name = path.trimStart('/')
-        BUNDLED_FONTS[name]?.let { id ->
-            val body = runCatching { context.resources.openRawResource(id) }.getOrNull()
-            if (body == null) {
-                onMiss("$path — no such resource")
-                return notFound()
-            }
-            return WebResourceResponse(MIME_TYPE, null, HTTP_OK, "OK", HEADERS, body)
-        }
+        val bundled = BUNDLED_FONTS[name]
+        if (bundled != null) return bundledResponse(path, bundled)
 
-        val slot = CUSTOM_FONTS[name] ?: run {
+        val slot = CUSTOM_FONTS[name]
+        if (slot == null) {
             onMiss(path)
             return notFound()
         }
+        return customResponse(path, slot)
+    }
+
+    private fun bundledResponse(path: String, id: Int): WebResourceResponse {
+        val body = runCatching { context.resources.openRawResource(id) }.getOrNull()
+        if (body == null) {
+            onMiss("$path — no such resource")
+            return notFound()
+        }
+        return WebResourceResponse(MIME_TYPE, null, HTTP_OK, "OK", HEADERS, body)
+    }
+
+    private fun customResponse(path: String, slot: CustomFontSlot): WebResourceResponse {
         val file = CustomFontStore.fontFile(context, slot)
         if (!file.isFile || file.length() <= 0) {
             onMiss("$path — not imported")
@@ -119,6 +127,10 @@ internal class FontResourceHandler(
         const val HTTP_OK = 200
         const val HTTP_NOT_FOUND = 404
 
+        private const val HEADER_BYTES = 4
+        private const val MAGIC_OPENTYPE = 0x4F54544F
+        private const val MAGIC_COLLECTION = 0x74746366
+
         /**
          * `nosniff` for the same reason [DocumentResourceHandler] states it: the type here is
          * asserted, and sniffing is how an asserted type becomes a different one.
@@ -132,16 +144,13 @@ internal class FontResourceHandler(
         val CUSTOM_HEADERS = HEADERS + mapOf("Cache-Control" to "no-store")
 
         private fun customMimeType(file: File): String {
-            val header = ByteArray(4)
+            val header = ByteArray(HEADER_BYTES)
             val read = runCatching { FileInputStream(file).use { it.read(header) } }.getOrDefault(0)
-            if (read < 4) return MIME_TYPE
-            val magic = ((header[0].toInt() and 0xFF) shl 24) or
-                ((header[1].toInt() and 0xFF) shl 16) or
-                ((header[2].toInt() and 0xFF) shl 8) or
-                (header[3].toInt() and 0xFF)
+            if (read < HEADER_BYTES) return MIME_TYPE
+            val magic = java.nio.ByteBuffer.wrap(header).int
             return when (magic) {
-                0x4F54544F -> "font/otf"
-                0x74746366 -> "font/collection"
+                MAGIC_OPENTYPE -> "font/otf"
+                MAGIC_COLLECTION -> "font/collection"
                 else -> MIME_TYPE
             }
         }
