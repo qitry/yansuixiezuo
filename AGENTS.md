@@ -4,7 +4,7 @@
 
 - 仓库：<https://github.com/qitry/yansuixiezuo>
 - 官网：<https://qitry.github.io/yansuixiezuo/>
-- 官网源码：`site/`（GitHub Pages，main 分支 `/site`）
+- 官网源码：`site/`（GitHub Pages，由 `.github/workflows/pages.yml` 部署）
 
 ## 技术栈
 
