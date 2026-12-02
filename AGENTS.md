@@ -22,6 +22,7 @@
 - `app/src/main/java/com/yansui/writer/webview/EditorWebViewHost.kt`：编辑器 WebView、JS bridge、资源加载
 - `app/src/main/java/com/yansui/writer/webview/WebViewDocumentHost.kt`：阅读器/预览共用的渲染 WebView
 - `app/src/main/java/com/yansui/writer/data/CustomFontStore.kt`：自定义字体导入、校验、Compose/TextView/WebView 加载
+- `app/src/main/java/com/yansui/writer/data/DocumentFolderGrants.kt`：文档与图片文件夹（SAF tree）授权映射
 - `app/src/main/assets/editor/`：CodeMirror 编辑器页面（`index.html`、`editor.css`、`editor.js`）
 - `tools/editor/`：编辑器源码与构建脚本（`./build.sh` 重新生成 `assets/editor/`）
 - `app/src/main/assets/renderer/`：阅读器渲染器（上游 vendored，修改需注意 `MANIFEST.md`）
@@ -34,6 +35,12 @@
 - 自定义字体复制到 `filesDir/custom_fonts/{reading,code}.ttf`，不依赖 SAF 长期权限
 - WebView 通过 `/__mdr_fonts/` 提供字体；自定义字体 URL 带 `?v=<lastModified>` 规避缓存
 - 内置字体声明在 `android-host.html` 的 `@font-face`，与 `FontResourceHandler.BUNDLED_FONTS`、`ReaderRendererSettings` 的字体栈必须保持一致（`BundledFontsTest` 检查）
+
+## 图片访问约定
+
+- 相对图片：`ACTION_OPEN_DOCUMENT` 只授权单个文件，必须由用户通过“允许访问图片文件夹”授权所在目录；`DocumentFolderGrants` 持久化文档 URI -> tree URI 映射，`SafPathSpace.adoptDocument` 会先验证 tree 下能读到该文档
+- 网络图片：`INTERNET` 权限只为可选的“加载网络图片”开关存在，默认关闭；`WebViewDocumentHost` / `EditorWebViewHost` 在开关关闭时拦截 http(s) 子资源
+- `data:image/...` 始终可用；`content://` 绝对图片地址仍需对应 URI 权限
 
 ## 编辑器约定
 
