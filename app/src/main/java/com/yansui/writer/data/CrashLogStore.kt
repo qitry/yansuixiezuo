@@ -24,6 +24,7 @@ object CrashLogStore {
     private const val DIRECTORY = "crash_logs"
     private const val PENDING = "pending_crash"
     private const val MAX_LOGS = 10
+    private const val CRASH_EXIT_CODE = 10
 
     fun install(context: Context) {
         val appContext = context.applicationContext
@@ -33,7 +34,7 @@ object CrashLogStore {
             previous?.uncaughtException(thread, throwable)
                 ?: run {
                     android.os.Process.killProcess(android.os.Process.myPid())
-                    kotlin.system.exitProcess(10)
+                    kotlin.system.exitProcess(CRASH_EXIT_CODE)
                 }
         }
     }

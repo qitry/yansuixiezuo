@@ -56,8 +56,8 @@ import java.util.Locale
 @Composable
 fun CrashLogScreen(
     onNavigateBack: () -> Unit,
-    onContinue: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    onContinue: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
