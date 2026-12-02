@@ -190,6 +190,6 @@
     <string name="settings_custom_font_current">Current: %1$s</string>
     <string name="settings_custom_font_importing">Importing font…</string>
     <string name="settings_custom_font_failed">Unable to import the font file.</string>
-    <string name="settings_custom_font_too_large">The font file is too large (max %1$d MB).</string>
+    <string name="settings_custom_font_too_large">The font file is too large (max %1$s MB).</string>
     <string name="settings_custom_font_invalid">This font file could not be parsed.</string>
 </resources>

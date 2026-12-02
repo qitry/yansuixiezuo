@@ -1,6 +1,8 @@
 package com.yansui.writer.webview
 
 import com.yansui.writer.data.CodeFontPreference
+import com.yansui.writer.data.DEFAULT_FONT_SIZE_SP
+import com.yansui.writer.data.DEFAULT_LINE_HEIGHT
 import com.yansui.writer.data.ReadingFontPreference
 import com.yansui.writer.data.UserPreferences
 import org.json.JSONObject
@@ -55,16 +57,21 @@ data class EditorSettings(
             }
             val reading = readingStack(preferences.readingFont, readingCustomUrl)
             val code = codeStack(preferences.codeFont, codeCustomUrl)
+            val fontSize = preferences.fontSizeSp
+                .takeIf { it.isFinite() }
+                ?.roundToInt()
+                ?: DEFAULT_FONT_SIZE_SP.roundToInt()
+            val lineHeight = preferences.lineHeight
+                .takeIf { it.isFinite() && it > 0f }
+                ?: DEFAULT_LINE_HEIGHT
             return EditorSettings(
                 dark = isDark,
                 // A source file is monospaced throughout; a Markdown document is prose with
                 // code blocks, and those take the code family through the page's own style.
                 fontFamily = if (isMonospaced) code else reading,
                 codeFontFamily = code,
-                fontSize = preferences.fontSizeSp
-                    .roundToInt()
-                    .coerceIn(MIN_EDITOR_FONT_SIZE, MAX_EDITOR_FONT_SIZE),
-                lineHeight = preferences.lineHeight,
+                fontSize = fontSize.coerceIn(MIN_EDITOR_FONT_SIZE, MAX_EDITOR_FONT_SIZE),
+                lineHeight = lineHeight,
                 placeholder = placeholder,
                 customReadingFontUrl = readingCustomUrl,
                 customCodeFontUrl = codeCustomUrl,

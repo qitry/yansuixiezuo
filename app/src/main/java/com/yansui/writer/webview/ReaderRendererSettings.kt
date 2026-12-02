@@ -1,6 +1,7 @@
 package com.yansui.writer.webview
 
 import com.yansui.writer.data.CodeFontPreference
+import com.yansui.writer.data.DEFAULT_LINE_HEIGHT
 import com.yansui.writer.data.ReadingFontPreference
 import com.yansui.writer.data.UserPreferences
 import kotlin.math.roundToInt
@@ -33,8 +34,15 @@ fun rendererSettingsFor(
 ): RendererSettings {
     // `fontSize` and `lineHeight` are both CSS pixels over there, where the app holds a size in
     // sp and a *multiplier*. Sending the multiplier would be a line height of 2px.
-    val fontSize = preferences.fontSizeSp.roundToInt().coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
-    val lineHeight = (fontSize * preferences.lineHeight).roundToInt()
+    val fontSize = preferences.fontSizeSp
+        .takeIf { it.isFinite() }
+        ?.roundToInt()
+        ?.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
+        ?: MIN_FONT_SIZE
+    val safeLineHeight = preferences.lineHeight
+        .takeIf { it.isFinite() && it > 0f }
+        ?: DEFAULT_LINE_HEIGHT
+    val lineHeight = (fontSize * safeLineHeight).roundToInt()
     val readingCustomUrl = customReadingFontUrl.takeIf {
         preferences.readingFont == ReadingFontPreference.Custom
     }

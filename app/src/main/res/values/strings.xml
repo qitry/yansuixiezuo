@@ -189,6 +189,6 @@
     <string name="settings_custom_font_current">当前：%1$s</string>
     <string name="settings_custom_font_importing">正在导入字体…</string>
     <string name="settings_custom_font_failed">无法导入字体文件。</string>
-    <string name="settings_custom_font_too_large">字体文件过大（最大 %1$d MB）。</string>
+    <string name="settings_custom_font_too_large">字体文件过大（最大 %1$s MB）。</string>
     <string name="settings_custom_font_invalid">无法解析此字体文件。</string>
 </resources>
