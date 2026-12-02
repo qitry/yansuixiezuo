@@ -1,181 +1,194 @@
 <resources>
-    <string name="app_name" translatable="false">MarkReader</string>
+    <string name="app_name" translatable="false">燕随写作</string>
 
     <!-- Shared actions and labels -->
-    <string name="action_back">Back</string>
-    <string name="action_cancel">Cancel</string>
-    <string name="action_close">Close</string>
-    <string name="action_edit">Edit</string>
-    <string name="action_settings">Settings</string>
-    <string name="untitled">Untitled</string>
-    <string name="error_open_file">Unable to open file.</string>
+    <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_close">关闭</string>
+    <string name="action_edit">编辑</string>
+    <string name="action_settings">设置</string>
+    <string name="untitled">未命名</string>
+    <string name="error_open_file">无法打开文件。</string>
 
     <!-- Home screen -->
-    <string name="home_settings_description">Settings</string>
-    <string name="home_section_recent">Recent</string>
-    <string name="home_open_file">Open file</string>
-    <string name="home_new_file">New file</string>
-    <string name="home_remove_from_recents">Remove from recents</string>
-    <string name="home_app_icon_description">MarkReader app icon</string>
-    <string name="home_empty_title">Open a file</string>
-    <string name="home_empty_body">Choose a Markdown or source code file to start reading. Recent files will show up here.</string>
-    <string name="home_empty_open_file">Open File</string>
-    <string name="home_empty_new_file">New File</string>
+    <string name="home_settings_description">设置</string>
+    <string name="home_section_recent">最近打开</string>
+    <string name="home_open_file">打开文件</string>
+    <string name="home_new_file">新建文件</string>
+    <string name="home_remove_from_recents">从最近记录中移除</string>
+    <string name="home_app_icon_description">燕随写作应用图标</string>
+    <string name="home_empty_title">打开文件</string>
+    <string name="home_empty_body">选择一个 Markdown 或源代码文件开始阅读。最近打开的文件会显示在这里。</string>
+    <string name="home_empty_open_file">打开文件</string>
+    <string name="home_empty_new_file">新建文件</string>
     <!-- File type, then how long ago the file was opened. -->
     <string name="home_recent_subtitle">%1$s · %2$s</string>
     <string name="file_type_markdown">Markdown</string>
-    <string name="file_type_text">Text</string>
+    <string name="file_type_text">文本</string>
 
     <!-- Viewer chrome -->
     <string name="viewer_subtitle_markdown">Markdown</string>
-    <string name="viewer_subtitle_source_code">Source code</string>
-    <string name="viewer_subtitle_plain_text">Plain text</string>
-    <string name="viewer_subtitle_raw_mode">Raw mode</string>
-    <string name="viewer_subtitle_rendered_mode">Rendered mode</string>
-    <string name="viewer_edit_file">Edit file</string>
-    <string name="viewer_search">Search</string>
-    <string name="viewer_more_options">More options</string>
-    <string name="viewer_view_rendered">View rendered</string>
-    <string name="viewer_view_raw">View raw</string>
-    <string name="viewer_switch_to_light_surface">Switch to light surface</string>
-    <string name="viewer_switch_to_dark_surface">Switch to dark surface</string>
-    <string name="viewer_wrap_code_blocks">Wrap code blocks</string>
-    <string name="viewer_export_and_share">Export &amp; share</string>
-    <string name="viewer_reading_progress">Reading</string>
+    <string name="viewer_subtitle_source_code">源代码</string>
+    <string name="viewer_subtitle_plain_text">纯文本</string>
+    <string name="viewer_subtitle_raw_mode">原文模式</string>
+    <string name="viewer_subtitle_rendered_mode">渲染模式</string>
+    <string name="viewer_edit_file">编辑文件</string>
+    <string name="viewer_search">搜索</string>
+    <string name="viewer_more_options">更多选项</string>
+    <string name="viewer_view_rendered">查看渲染效果</string>
+    <string name="viewer_view_raw">查看原文</string>
+    <string name="viewer_switch_to_light_surface">切换到浅色背景</string>
+    <string name="viewer_switch_to_dark_surface">切换到深色背景</string>
+    <string name="viewer_wrap_code_blocks">代码块自动换行</string>
+    <string name="viewer_export_and_share">导出与分享</string>
+    <string name="viewer_reading_progress">阅读进度</string>
     <string name="viewer_reading_progress_percent">%1$d%%</string>
 
     <!-- Viewer states -->
-    <string name="viewer_empty_file">This file is empty.</string>
-    <string name="viewer_open_different_file">Open Different File</string>
+    <string name="viewer_empty_file">此文件为空。</string>
+    <string name="viewer_open_different_file">打开其他文件</string>
 
     <!-- Search bar -->
-    <string name="search_placeholder">Search in document</string>
-    <string name="search_clear">Clear search</string>
-    <string name="search_hint">Type to search</string>
-    <string name="search_no_matches">No matches</string>
+    <string name="search_placeholder">在文档中搜索</string>
+    <string name="search_clear">清除搜索</string>
+    <string name="search_hint">输入以搜索</string>
+    <string name="search_no_matches">没有匹配项</string>
     <!-- Position of the current search match, e.g. "3 of 12". -->
-    <string name="search_match_position">%1$d of %2$d</string>
-    <string name="search_previous_match">Previous match</string>
-    <string name="search_next_match">Next match</string>
+    <string name="search_match_position">第 %1$d 个，共 %2$d 个</string>
+    <string name="search_previous_match">上一个匹配项</string>
+    <string name="search_next_match">下一个匹配项</string>
 
     <!-- Table of contents -->
-    <string name="toc_title">Table of contents</string>
-    <string name="toc_empty">No headings found.</string>
+    <string name="toc_title">目录</string>
+    <string name="toc_empty">未找到标题。</string>
     <!-- Short label for a heading level, e.g. "H2". -->
     <string name="toc_heading_level">H%1$d</string>
     <plurals name="toc_heading_count">
-        <item quantity="one">%1$d heading</item>
-        <item quantity="other">%1$d headings</item>
+        <item quantity="other">%1$d 个标题</item>
     </plurals>
 
     <!-- Export sheet -->
-    <string name="export_pdf_title">Export as PDF</string>
-    <string name="export_pdf_subtitle">Print-ready document</string>
-    <string name="export_html_title">Export as HTML</string>
-    <string name="export_html_subtitle">Styled web page</string>
-    <string name="export_share_raw_title">Share raw text</string>
-    <string name="export_share_raw_subtitle">Send the markdown source</string>
-    <string name="export_share_html_chooser">Share HTML</string>
-    <string name="export_share_markdown_chooser">Share Markdown</string>
-    <string name="export_failed">This document could not be prepared for export.</string>
+    <string name="export_pdf_title">导出为 PDF</string>
+    <string name="export_pdf_subtitle">适合打印的文档</string>
+    <string name="export_html_title">导出为 HTML</string>
+    <string name="export_html_subtitle">带样式的网页</string>
+    <string name="export_share_raw_title">分享原始文本</string>
+    <string name="export_share_raw_subtitle">发送 Markdown 源文本</string>
+    <string name="export_share_html_chooser">分享 HTML</string>
+    <string name="export_share_markdown_chooser">分享 Markdown</string>
+    <string name="export_failed">无法准备导出此文档。</string>
 
     <!-- Viewer messages -->
-    <string name="viewer_error_no_file_selected">No file selected.</string>
-    <string name="viewer_error_file_too_large">This file is too large to open (over %1$d MB).</string>
-    <string name="viewer_error_open_failed">Unable to open this file.</string>
+    <string name="viewer_error_no_file_selected">未选择文件。</string>
+    <string name="viewer_error_file_too_large">文件过大，无法打开（超过 %1$d MB）。</string>
+    <string name="viewer_error_open_failed">无法打开此文件。</string>
     <!-- Exception class name only, when the failure carried no message. -->
-    <string name="viewer_error_open_failed_class">Unable to open this file. (%1$s)</string>
+    <string name="viewer_error_open_failed_class">无法打开此文件。（%1$s）</string>
     <!-- Exception class name, then the failure message. -->
-    <string name="viewer_error_open_failed_detail">Unable to open this file. (%1$s: %2$s)</string>
-    <string name="viewer_warning_binary">This file looks binary or malformed. Showing raw text.</string>
-    <string name="viewer_warning_source_code">Unable to highlight this source code file. Showing raw text.</string>
-    <string name="viewer_warning_webview_unavailable">The system WebView on this device cannot render formatted documents. Showing the source instead.</string>
-    <string name="viewer_warning_webview_unavailable_version">System WebView %1$s cannot render formatted documents. Update Android System WebView to fix this. Showing the source instead.</string>
+    <string name="viewer_error_open_failed_detail">无法打开此文件。（%1$s：%2$s）</string>
+    <string name="viewer_warning_binary">此文件看起来是二进制或格式异常，正在显示原始文本。</string>
+    <string name="viewer_warning_source_code">无法高亮此源代码文件，正在显示原始文本。</string>
+    <string name="viewer_warning_webview_unavailable">此设备的系统 WebView 无法渲染格式化文档，正在显示源文本。</string>
+    <string name="viewer_warning_webview_unavailable_version">系统 WebView %1$s 无法渲染格式化文档。请更新 Android System WebView，正在显示源文本。</string>
 
     <!-- Editor -->
-    <string name="editor_save">Save</string>
-    <string name="editor_saved">Saved</string>
-    <string name="editor_save_as">Save As</string>
-    <string name="editor_cannot_save_directly">Can\'t save directly — save a copy instead?</string>
-    <string name="editor_cannot_save_encoding">This file\'s text encoding isn\'t recognised — save a copy instead?</string>
-    <string name="editor_tab_edit">Edit</string>
-    <string name="editor_tab_preview">Preview</string>
-    <string name="editor_placeholder_markdown">Start writing markdown…</string>
-    <string name="editor_placeholder_text">Start typing…</string>
-    <string name="editor_rendering_preview">Rendering preview…</string>
-    <string name="editor_preview_unavailable">The system WebView on this device cannot render a preview. Keep writing in the Edit tab.</string>
-    <string name="editor_unsaved_title">Save changes?</string>
-    <string name="editor_discard_body">Your unsaved changes will be lost.</string>
-    <string name="editor_discard_confirm">Discard</string>
-    <string name="editor_error_file_too_large">This file is too large to edit.</string>
-    <string name="editor_error_read_failed">Unable to read file.</string>
+    <string name="editor_save">保存</string>
+    <string name="editor_saved">已保存</string>
+    <string name="editor_save_as">另存为</string>
+    <string name="editor_cannot_save_directly">无法直接保存——改为另存副本？</string>
+    <string name="editor_cannot_save_encoding">无法识别此文件的文本编码——改为另存副本？</string>
+    <string name="editor_tab_edit">编辑</string>
+    <string name="editor_tab_preview">预览</string>
+    <string name="editor_placeholder_markdown">开始写 Markdown…</string>
+    <string name="editor_placeholder_text">开始输入…</string>
+    <string name="editor_rendering_preview">正在渲染预览…</string>
+    <string name="editor_preview_unavailable">此设备的系统 WebView 无法渲染预览。请继续在“编辑”标签页中写作。</string>
+    <string name="editor_unsaved_title">保存更改？</string>
+    <string name="editor_discard_body">未保存的更改将会丢失。</string>
+    <string name="editor_discard_confirm">放弃</string>
+    <string name="editor_error_file_too_large">文件过大，无法编辑。</string>
+    <string name="editor_error_read_failed">无法读取文件。</string>
 
     <!-- Editor formatting toolbar -->
-    <string name="format_bold">Bold</string>
-    <string name="format_italic">Italic</string>
-    <string name="format_strikethrough">Strikethrough</string>
-    <string name="format_bullet_list">Bullet list</string>
-    <string name="format_numbered_list">Numbered list</string>
-    <string name="format_horizontal_rule">Horizontal rule</string>
-    <string name="format_inline_code">Inline code</string>
-    <string name="format_blockquote">Blockquote</string>
-    <string name="format_link">Link</string>
+    <string name="format_bold">粗体</string>
+    <string name="format_italic">斜体</string>
+    <string name="format_strikethrough">删除线</string>
+    <string name="format_bullet_list">无序列表</string>
+    <string name="format_numbered_list">有序列表</string>
+    <string name="format_horizontal_rule">分隔线</string>
+    <string name="format_inline_code">行内代码</string>
+    <string name="format_blockquote">引用</string>
+    <string name="format_link">链接</string>
 
     <!-- Settings -->
-    <string name="settings_title">Settings</string>
-    <string name="settings_selected">Selected</string>
-    <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_section_reader">Reader</string>
-    <string name="settings_section_about">About</string>
-    <string name="settings_app_theme">App theme</string>
-    <string name="settings_app_theme_subtitle">Overall look of the app</string>
-    <string name="settings_dynamic_colors">Use dynamic colors</string>
-    <string name="settings_dynamic_colors_subtitle">Tint the app from your wallpaper</string>
-    <string name="settings_reader_light_theme">Reader light theme</string>
-    <string name="settings_reader_light_theme_subtitle">Used when reading in light mode</string>
-    <string name="settings_reader_dark_theme">Reader dark theme</string>
-    <string name="settings_reader_dark_theme_subtitle">Used when reading in dark mode</string>
-    <string name="settings_reading_font">Reading font</string>
-    <string name="settings_reading_font_subtitle">Typeface for prose and headings</string>
-    <string name="settings_code_font">Code font</string>
-    <string name="settings_code_font_subtitle">Typeface for code blocks and source view</string>
-    <string name="settings_font_size">Font size</string>
+    <string name="settings_title">设置</string>
+    <string name="settings_selected">已选择</string>
+    <string name="settings_section_appearance">外观</string>
+    <string name="settings_section_reader">阅读</string>
+    <string name="settings_section_about">关于</string>
+    <string name="settings_app_theme">应用主题</string>
+    <string name="settings_app_theme_subtitle">应用的整体外观</string>
+    <string name="settings_dynamic_colors">使用动态颜色</string>
+    <string name="settings_dynamic_colors_subtitle">从壁纸中提取颜色</string>
+    <string name="settings_reader_light_theme">阅读器浅色主题</string>
+    <string name="settings_reader_light_theme_subtitle">在浅色模式下阅读时使用</string>
+    <string name="settings_reader_dark_theme">阅读器深色主题</string>
+    <string name="settings_reader_dark_theme_subtitle">在深色模式下阅读时使用</string>
+    <string name="settings_reading_font">阅读字体</string>
+    <string name="settings_reading_font_subtitle">正文与标题使用的字体</string>
+    <string name="settings_code_font">代码字体</string>
+    <string name="settings_code_font_subtitle">代码块和源码视图使用的字体</string>
+    <string name="settings_font_size">字号</string>
     <!-- Font size in scale-independent pixels, e.g. "16sp". -->
     <string name="settings_font_size_value">%1$dsp</string>
-    <string name="settings_line_height">Line height</string>
+    <string name="settings_line_height">行高</string>
     <!-- Line height as a multiple of the font size, e.g. "1.5x". -->
     <string name="settings_line_height_value">%1$sx</string>
-    <string name="settings_text_alignment">Text alignment</string>
-    <string name="settings_text_alignment_subtitle">How paragraphs are laid out</string>
+    <string name="settings_text_alignment">文本对齐</string>
+    <string name="settings_text_alignment_subtitle">段落的排版方式</string>
     <string name="settings_github">GitHub</string>
-    <string name="settings_app_description">A focused Markdown reader for local files.</string>
+    <string name="settings_app_description">一款专注于本地文件的 Markdown 阅读与写作工具。</string>
     <!-- Prefixed to the version read off the installed package. The quotes keep the trailing
          space, which aapt would otherwise strip, giving "Version1.0.0". -->
-    <string name="settings_version_prefix">"Version "</string>
+    <string name="settings_version_prefix">"版本 "</string>
     <!-- Stands in for the version name when the package cannot be read. -->
-    <string name="settings_version_unknown">unknown</string>
+    <string name="settings_version_unknown">未知</string>
 
     <!-- Settings preview card -->
-    <string name="settings_preview">Preview</string>
-    <string name="settings_preview_toggle">Toggle preview between light and dark reader theme</string>
-    <string name="settings_preview_heading">The Art of Reading</string>
-    <string name="settings_preview_body">Comfortable typography makes long documents a pleasure to read. Changes apply instantly.</string>
+    <string name="settings_preview">预览</string>
+    <string name="settings_preview_toggle">在浅色和深色阅读主题之间切换预览</string>
+    <string name="settings_preview_heading">阅读的艺术</string>
+    <string name="settings_preview_body">舒适的排版让长文档也令人愉悦。更改会立即生效。</string>
     <!-- Sample line of code in the reader preview, shown in the code font. -->
     <string name="settings_preview_code" translatable="false">fun read(file: Uri) = markdown.render(file)</string>
 
     <!-- Settings option labels -->
-    <string name="theme_mode_system">System</string>
-    <string name="theme_mode_light">Light</string>
-    <string name="theme_mode_dark">Dark</string>
-    <string name="alignment_left">Left</string>
-    <string name="alignment_justified">Justified</string>
-    <string name="reader_theme_light">Light</string>
-    <string name="reader_theme_dark">Dark</string>
+    <string name="theme_mode_system">跟随系统</string>
+    <string name="theme_mode_light">浅色</string>
+    <string name="theme_mode_dark">深色</string>
+    <string name="alignment_left">左对齐</string>
+    <string name="alignment_justified">两端对齐</string>
+    <string name="reader_theme_light">浅色</string>
+    <string name="reader_theme_dark">深色</string>
     <string name="reader_theme_amoled">AMOLED</string>
-    <string name="reader_theme_sepia">Sepia</string>
-    <string name="reading_font_merriweather" translatable="false">Merriweather</string>
-    <string name="reading_font_system_serif">System serif</string>
-    <string name="reading_font_merriweather_sans" translatable="false">Merriweather Sans</string>
+    <string name="reader_theme_sepia">护眼</string>
+    <string name="reading_font_lxgw_wenkai">霞鹜文楷</string>
+    <string name="reading_font_harmonyos">鸿蒙黑体</string>
+    <string name="reading_font_custom">自定义字体</string>
     <string name="code_font_jetbrains_mono" translatable="false">JetBrains Mono</string>
-    <string name="code_font_system_mono">System monospace</string>
+    <string name="code_font_system_mono">系统等宽</string>
+    <string name="code_font_custom">自定义字体</string>
+
+    <!-- Custom fonts -->
+    <string name="settings_custom_font_reading">自定义阅读字体</string>
+    <string name="settings_custom_font_code">自定义代码字体</string>
+    <string name="settings_custom_font_none">未选择</string>
+    <string name="settings_custom_font_pick">选择字体文件</string>
+    <string name="settings_custom_font_replace">更换字体</string>
+    <string name="settings_custom_font_clear">清除</string>
+    <string name="settings_custom_font_current">当前：%1$s</string>
+    <string name="settings_custom_font_importing">正在导入字体…</string>
+    <string name="settings_custom_font_failed">无法导入字体文件。</string>
+    <string name="settings_custom_font_too_large">字体文件过大（最大 %1$d MB）。</string>
+    <string name="settings_custom_font_invalid">无法解析此字体文件。</string>
 </resources>

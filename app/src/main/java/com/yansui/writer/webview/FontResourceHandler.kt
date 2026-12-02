@@ -1,0 +1,160 @@
+package com.yansui.writer.webview
+
+import android.content.Context
+import android.webkit.WebResourceResponse
+import androidx.webkit.WebViewAssetLoader
+import com.yansui.writer.R
+import com.yansui.writer.data.CustomFontSlot
+import com.yansui.writer.data.CustomFontStore
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
+
+/**
+ * Serves the app's bundled reading fonts to the page.
+ *
+ * The fonts live in `res/font/`, which is where the platform wants them: Compose's typography
+ * and the raw-text reader both reach them through `R.font`, and a `TextView` cannot load a
+ * typeface out of `assets/` without being handed one. But the page can only fetch what a
+ * [WebViewAssetLoader] handler serves, so without this the reading-font setting had no effect on
+ * rendered Markdown at all — the CSS named a family, nothing supplied it, and the stack fell
+ * straight through to a generic.
+ *
+ * ### Why a handler of our own
+ *
+ * [WebViewAssetLoader.ResourcesPathHandler] over `res/` is the obvious answer, and it resolves
+ * names with `Resources.getIdentifier` — a lookup by string, in a release build that has
+ * `shrinkResources` on. In the release APK these files are renamed, so a name is already the
+ * *only* way to address them and it is the thing a shrinker is entitled to take. It also opens
+ * the door to every resource the app has, by name, for the sake of a handful of files. A fixed
+ * table of ids costs nothing and is the whole door.
+ *
+ * ### Custom fonts
+ *
+ * A user-imported font is not in `res/font/`; it is a file this app copied into its private
+ * storage. Those two routes are deliberately kept apart in the table below, so the bundled set
+ * stays a compile-time fact and the custom pair is looked up on every request — a font imported
+ * while the reader is open has to be visible without rebuilding the WebView.
+ *
+ * ### The other half is in the page
+ *
+ * Serving bytes is not enough — CSS has to declare the families. Those `@font-face` rules are in
+ * `android-host.html`, not in any vendored stylesheet, because **which fonts a host bundles is
+ * host business**: desktop ships none of these and would have to serve them from somewhere else
+ * if it did. [BUNDLED_FONTS] and that block are one fact in two files, and `BundledFontsTest` is
+ * what stops them drifting apart.
+ */
+internal class FontResourceHandler(
+    private val context: Context,
+    private val onMiss: (String) -> Unit = {},
+) : WebViewAssetLoader.PathHandler {
+
+    override fun handle(path: String): WebResourceResponse {
+        val name = path.trimStart('/')
+        BUNDLED_FONTS[name]?.let { id ->
+            val body = runCatching { context.resources.openRawResource(id) }.getOrNull()
+            if (body == null) {
+                onMiss("$path — no such resource")
+                return notFound()
+            }
+            return WebResourceResponse(MIME_TYPE, null, HTTP_OK, "OK", HEADERS, body)
+        }
+
+        val slot = CUSTOM_FONTS[name] ?: run {
+            onMiss(path)
+            return notFound()
+        }
+        val file = CustomFontStore.fontFile(context, slot)
+        if (!file.isFile || file.length() <= 0) {
+            onMiss("$path — not imported")
+            return notFound()
+        }
+        val body = runCatching { FileInputStream(file) }.getOrNull()
+        if (body == null) {
+            onMiss("$path — unreadable")
+            return notFound()
+        }
+        return WebResourceResponse(
+            customMimeType(file),
+            null,
+            HTTP_OK,
+            "OK",
+            CUSTOM_HEADERS,
+            body,
+        )
+    }
+
+    private fun notFound(): WebResourceResponse =
+        WebResourceResponse(
+            "text/plain", "utf-8", HTTP_NOT_FOUND, "Not Found",
+            HEADERS, ByteArrayInputStream(ByteArray(0)),
+        )
+
+    internal companion object {
+
+        /**
+         * The served set, as URL name -> resource. Nothing else is reachable.
+         *
+         * Names match the resource names so a grep for either finds both. Only the weights the
+         * app actually bundles are here: there is no italic of any of them, so emphasis is
+         * synthesised by the WebView — the same skew the `TextView` reader has always drawn, and
+         * not a regression.
+         */
+        val BUNDLED_FONTS = mapOf(
+            "lxgw_wenkai_regular.ttf" to R.font.lxgw_wenkai_regular,
+            "lxgw_wenkai_medium.ttf" to R.font.lxgw_wenkai_medium,
+            "harmonyos_sans_sc_regular.ttf" to R.font.harmonyos_sans_sc_regular,
+            "harmonyos_sans_sc_bold.ttf" to R.font.harmonyos_sans_sc_bold,
+            "jetbrains_mono_regular.ttf" to R.font.jetbrains_mono_regular,
+        )
+
+        /** URL name -> the slot whose imported file answers for it. */
+        val CUSTOM_FONTS = mapOf(
+            "custom_reading.ttf" to CustomFontSlot.Reading,
+            "custom_code.ttf" to CustomFontSlot.Code,
+        )
+
+        private const val MIME_TYPE = "font/ttf"
+
+        const val HTTP_OK = 200
+        const val HTTP_NOT_FOUND = 404
+
+        /**
+         * `nosniff` for the same reason [DocumentResourceHandler] states it: the type here is
+         * asserted, and sniffing is how an asserted type becomes a different one.
+         */
+        val HEADERS = mapOf("X-Content-Type-Options" to "nosniff")
+
+        /**
+         * `no-store` for the custom pair. The URL carries a version query, but a WebView that
+         * ignores it must still not serve yesterday's face after the user replaces a font.
+         */
+        val CUSTOM_HEADERS = HEADERS + mapOf("Cache-Control" to "no-store")
+
+        private fun customMimeType(file: File): String {
+            val header = ByteArray(4)
+            val read = runCatching { FileInputStream(file).use { it.read(header) } }.getOrDefault(0)
+            if (read < 4) return MIME_TYPE
+            val magic = ((header[0].toInt() and 0xFF) shl 24) or
+                ((header[1].toInt() and 0xFF) shl 16) or
+                ((header[2].toInt() and 0xFF) shl 8) or
+                (header[3].toInt() and 0xFF)
+            return when (magic) {
+                0x4F54544F -> "font/otf"
+                0x74746366 -> "font/collection"
+                else -> MIME_TYPE
+            }
+        }
+    }
+}
+
+/**
+ * The [WebViewAssetLoader] prefix the bundled fonts are served under.
+ *
+ * Deliberately not inside [RESOURCE_PREFIX]. Every path there names something the user adopted
+ * through SAF, and an app resource is not that — sharing the prefix would mean
+ * [SafPathSpace] having a branch for paths that are not virtual paths at all.
+ *
+ * Shared with the `@font-face` rules in `android-host.html`, which name it as an absolute path.
+ */
+internal const val FONT_PREFIX = "/__mdr_fonts/"

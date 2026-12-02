@@ -1,0 +1,69 @@
+package com.yansui.writer.webview
+
+import com.yansui.writer.data.CodeFontPreference
+import com.yansui.writer.data.ReadingFontPreference
+import com.yansui.writer.data.UserPreferences
+import org.json.JSONObject
+import kotlin.math.roundToInt
+
+/**
+ * The editor page's typography and palette.
+ *
+ * Deliberately separate from [RendererSettings]: the editor draws source, so it wants the
+ * reader's family and the code family as plain CSS stacks, a size in CSS pixels and a unitless
+ * line-height, while the document renderer wants a theme enum and a line height already
+ * multiplied out.
+ */
+data class EditorSettings(
+    val dark: Boolean,
+    val fontFamily: String,
+    val codeFontFamily: String,
+    val fontSize: Int,
+    val lineHeight: Float,
+    val placeholder: String? = null,
+    val customReadingFontUrl: String? = null,
+    val customCodeFontUrl: String? = null,
+) {
+    internal fun toJson(): JSONObject = JSONObject().apply {
+        put("dark", dark)
+        put("fontFamily", fontFamily)
+        put("codeFontFamily", codeFontFamily)
+        put("fontSize", fontSize)
+        put("lineHeight", lineHeight.toDouble())
+        placeholder?.let { put("placeholder", it) }
+        customReadingFontUrl?.let { put("customReadingFontUrl", it) }
+        customCodeFontUrl?.let { put("customCodeFontUrl", it) }
+    }
+
+    companion object {
+        fun from(
+            preferences: UserPreferences,
+            isDark: Boolean,
+            isMonospaced: Boolean,
+            placeholder: String? = null,
+            customReadingFontUrl: String? = null,
+            customCodeFontUrl: String? = null,
+        ): EditorSettings {
+            val readingCustomUrl = customReadingFontUrl.takeIf {
+                preferences.readingFont == ReadingFontPreference.Custom
+            }
+            val codeCustomUrl = customCodeFontUrl.takeIf {
+                preferences.codeFont == CodeFontPreference.Custom
+            }
+            val reading = readingStack(preferences.readingFont, readingCustomUrl)
+            val code = codeStack(preferences.codeFont, codeCustomUrl)
+            return EditorSettings(
+                dark = isDark,
+                // A source file is monospaced throughout; a Markdown document is prose with
+                // code blocks, and those take the code family through the page's own style.
+                fontFamily = if (isMonospaced) code else reading,
+                codeFontFamily = code,
+                fontSize = preferences.fontSizeSp.roundToInt().coerceIn(6, 96),
+                lineHeight = preferences.lineHeight,
+                placeholder = placeholder,
+                customReadingFontUrl = readingCustomUrl,
+                customCodeFontUrl = codeCustomUrl,
+            )
+        }
+    }
+}

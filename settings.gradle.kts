@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MarkReader"
+rootProject.name = "YanSuiWriter"
 include(":app")

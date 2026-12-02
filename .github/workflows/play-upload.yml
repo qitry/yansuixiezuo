@@ -92,7 +92,7 @@ jobs:
           AAB=$(find play-bundle -name '*.aab' | head -n 1)
           MAPPING=$(find play-bundle -name 'mapping.txt' | head -n 1)
           bundle exec fastlane supply \
-            --package_name com.markreader \
+            --package_name com.yansui.writer \
             --track "$TRACK" \
             --release_status completed \
             --aab "$AAB" \

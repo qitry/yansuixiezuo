@@ -1,0 +1,271 @@
+package com.yansui.writer.webview
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.util.Log
+import android.webkit.ConsoleMessage
+import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.annotation.RequiresApi
+import androidx.webkit.WebViewAssetLoader
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+import org.json.JSONTokener
+
+/**
+ * The editor's WebView, separate from the reader's on purpose.
+ *
+ * The reader's page is shared between the reader and the editor's preview, and it is driven by
+ * whatever surface is on screen. The editor needs a page that stays put while the preview is
+ * looked at, keeps its own undo history, and owns the document's selection. Sharing one page
+ * would make a tab switch look like a document reload and lose the cursor.
+ *
+ * The page is served by [WebViewAssetLoader] from the same origin as the renderer, so document
+ * images (`/__mdr/...`) and imported fonts (`/__mdr_fonts/...`) load without a second bridge.
+ * The bridge is deliberately small: ready, text changed. Everything else is a command from
+ * Kotlin, because the file, the save state and the toolbar are Kotlin's.
+ */
+class EditorWebViewHost(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    private val onTextChanged: (String) -> Unit,
+) {
+
+    private val paths = SafPathSpace(context.contentResolver)
+
+    private val pageReady = CompletableDeferred<Unit>()
+    private var ready = false
+    private var destroyed = false
+
+    // Before the WebView, because the first request the page makes can arrive before the
+    // constructor reaches a later property.
+    private val assetLoader = WebViewAssetLoader.Builder()
+        .addPathHandler(ASSETS_PREFIX, WebViewAssetLoader.AssetsPathHandler(context))
+        .addPathHandler(RESOURCE_PREFIX, DocumentResourceHandler(paths) { miss ->
+            Log.i(TAG, "no document resource at $miss")
+        })
+        .addPathHandler(FONT_PREFIX, FontResourceHandler(context) { miss ->
+            Log.w(TAG, "no font at $miss")
+        })
+        .build()
+
+    internal val webView: WebView = createWebView()
+
+    /** The path the editor's images resolve against. Null for a draft with no file behind it. */
+    fun adoptDocument(uriString: String?, fileName: String): String =
+        paths.adoptDocument(uriString?.let(Uri::parse), fileName)
+
+    fun forget(virtualPath: String) {
+        paths.forget(virtualPath)
+    }
+
+    fun showDocument(text: String, virtualPath: String) {
+        scope.launch(Dispatchers.Main) {
+            if (!awaitReady()) return@launch
+            call(
+                "setDocument",
+                JSONObject()
+                    .put("text", text)
+                    .put("path", virtualPath)
+            )
+        }
+    }
+
+    fun applySettings(settings: EditorSettings) {
+        scope.launch(Dispatchers.Main) {
+            webView.setBackgroundColor(
+                if (settings.dark) DARK_BACKGROUND else LIGHT_BACKGROUND
+            )
+            if (!awaitReady()) return@launch
+            call("setSettings", settings.toJson())
+        }
+    }
+
+    /** The formatting toolbar's one door into the page. [action] is a [FormatAction] name. */
+    fun applyFormat(action: String) {
+        scope.launch(Dispatchers.Main) {
+            if (!awaitReady()) return@launch
+            webView.evaluateJavascript(
+                "window.__yansuiEditor.applyFormat(${JSONObject.quote(action)})",
+                null
+            )
+        }
+    }
+
+    fun focus() {
+        scope.launch(Dispatchers.Main) {
+            webView.requestFocus()
+            if (!awaitReady()) return@launch
+            webView.evaluateJavascript("window.__yansuiEditor.focus()", null)
+        }
+    }
+
+    /**
+     * Reads the page's current text, for a save that must not trust the debounce.
+     *
+     * The callback always runs, with an empty string when the page is not usable — the caller
+     * is a save path and a silent no-answer would leave the save button spinning.
+     */
+    fun requestText(onText: (String) -> Unit) {
+        scope.launch(Dispatchers.Main) {
+            if (!awaitReady()) {
+                onText("")
+                return@launch
+            }
+            webView.evaluateJavascript("window.__yansuiEditor.getText()") { value ->
+                val text = runCatching {
+                    JSONTokener(value).nextValue() as? String
+                }.getOrNull().orEmpty()
+                onText(text)
+            }
+        }
+    }
+
+    fun destroy() {
+        if (destroyed) return
+        destroyed = true
+        webView.removeJavascriptInterface(BRIDGE_NAME)
+        webView.destroy()
+    }
+
+    private suspend fun awaitReady(): Boolean {
+        if (ready) return true
+        val result = withTimeoutOrNull(READY_TIMEOUT_MS) {
+            pageReady.await()
+            true
+        }
+        if (result == null) {
+            Log.e(TAG, "the editor page never reported ready")
+        }
+        return result == true
+    }
+
+    private fun call(method: String, payload: JSONObject? = null) {
+        if (destroyed) return
+        val argument = payload?.let { JSONObject.quote(it.toString()) } ?: ""
+        webView.evaluateJavascript("window.__yansuiEditor.$method($argument)", null)
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun createWebView(): WebView {
+        if (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
+        return WebView(context).apply {
+            settings.javaScriptEnabled = true
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            @Suppress("DEPRECATION")
+            settings.allowFileAccessFromFileURLs = false
+            @Suppress("DEPRECATION")
+            settings.allowUniversalAccessFromFileURLs = false
+            settings.domStorageEnabled = false
+            settings.setGeolocationEnabled(false)
+            settings.mediaPlaybackRequiresUserGesture = true
+            settings.setSupportZoom(false)
+            settings.builtInZoomControls = false
+            settings.javaScriptCanOpenWindowsAutomatically = false
+            settings.setSupportMultipleWindows(false)
+            setBackgroundColor(LIGHT_BACKGROUND)
+            webViewClient = EditorPageClient()
+            webChromeClient = EditorPageChromeClient()
+            addJavascriptInterface(Bridge(), BRIDGE_NAME)
+            loadUrl(PAGE_URL)
+        }
+    }
+
+    private inner class EditorPageClient : WebViewClient() {
+
+        override fun shouldInterceptRequest(
+            view: WebView,
+            request: WebResourceRequest,
+        ): WebResourceResponse? = assetLoader.shouldInterceptRequest(request.url)
+
+        override fun shouldOverrideUrlLoading(
+            view: WebView,
+            request: WebResourceRequest,
+        ): Boolean = true
+
+        override fun onReceivedError(
+            view: WebView,
+            request: WebResourceRequest,
+            error: WebResourceError,
+        ) {
+            if (request.isForMainFrame) {
+                Log.e(TAG, "editor page failed to load: ${error.errorCode}")
+            }
+        }
+
+        @RequiresApi(Build.VERSION_CODES.O)
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            Log.e(TAG, "the editor render process died (crashed=${detail.didCrash()})")
+            destroy()
+            return true
+        }
+    }
+
+    private inner class EditorPageChromeClient : WebChromeClient() {
+        override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+            val text = "${message.message()} (${message.sourceId()}:${message.lineNumber()})"
+            when (message.messageLevel()) {
+                ConsoleMessage.MessageLevel.ERROR -> Log.e(TAG, text)
+                ConsoleMessage.MessageLevel.WARNING -> Log.w(TAG, text)
+                else -> Log.i(TAG, text)
+            }
+            return true
+        }
+    }
+
+    private inner class Bridge {
+
+        @JavascriptInterface
+        fun ready() = fromEditorPage {
+            ready = true
+            pageReady.complete(Unit)
+        }
+
+        /**
+         * The page reports the whole document. The bridge marshals a String as-is; the page
+         * debounces, so this is not called once per keystroke on a large file.
+         */
+        @JavascriptInterface
+        fun onChange(text: String) = fromEditorPage {
+            onTextChanged(text)
+        }
+
+        private inline fun fromEditorPage(crossinline action: () -> Unit) {
+            scope.launch(Dispatchers.Main) {
+                if (webView.url?.startsWith(PAGE_URL) == true) {
+                    action()
+                }
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "YanSuiWriterEditor"
+
+        const val ORIGIN = "https://appassets.androidplatform.net"
+        const val PAGE_URL = "$ORIGIN${ASSETS_PREFIX}editor/index.html"
+        const val BRIDGE_NAME = "__yansuiBridge"
+
+        const val READY_TIMEOUT_MS = 10_000L
+
+        val LIGHT_BACKGROUND = Color.WHITE
+        val DARK_BACKGROUND = Color.rgb(31, 31, 31)
+    }
+}

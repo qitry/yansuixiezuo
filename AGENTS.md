@@ -1,0 +1,52 @@
+# 燕随写作（YanSui Writer）项目上下文
+
+本仓库 fork 自 [usamaiqb/mark-reader](https://github.com/usamaiqb/mark-reader)，在原 MarkReader 的阅读器基础上加入中文写作与编辑器增强。应用显示名为“燕随写作”，包名为 `com.yansui.writer`。
+
+## 技术栈
+
+- Kotlin + Jetpack Compose（Material 3），AGP 9.2.0 / Kotlin 2.0.21 / Gradle 9.5.1
+- minSdk 24，compileSdk / targetSdk 36
+- 阅读与预览：本地 WebView + `assets/renderer/`（markdown-it、highlight.js、KaTeX、Mermaid、DOMPurify）
+- 编辑器：本地 WebView + `assets/editor/`（CodeMirror 6，esbuild 打包）
+- 偏好存储：DataStore（`yansui_writer_preferences`）
+- 无网络权限；所有资源本地加载
+
+## 关键目录
+
+- `app/src/main/java/com/yansui/writer/ui/screens/EditorScreen.kt`：编辑器页面、格式工具栏、键盘 inset
+- `app/src/main/java/com/yansui/writer/ui/screens/EditorViewModel.kt`：文档加载、保存、预览状态
+- `app/src/main/java/com/yansui/writer/webview/EditorWebViewHost.kt`：编辑器 WebView、JS bridge、资源加载
+- `app/src/main/java/com/yansui/writer/webview/WebViewDocumentHost.kt`：阅读器/预览共用的渲染 WebView
+- `app/src/main/java/com/yansui/writer/data/CustomFontStore.kt`：自定义字体导入、校验、Compose/TextView/WebView 加载
+- `app/src/main/assets/editor/`：CodeMirror 编辑器页面（`index.html`、`editor.css`、`editor.js`）
+- `app/src/main/assets/renderer/`：阅读器渲染器（上游 vendored，修改需注意 `MANIFEST.md`）
+- `app/src/main/res/font/`：内置字体（霞鹜文楷 Lite、鸿蒙 Sans SC、JetBrains Mono）
+
+## 字体约定
+
+- 阅读字体：霞鹜文楷（默认）、鸿蒙黑体、自定义
+- 代码字体：JetBrains Mono（默认）、系统等宽、自定义
+- 自定义字体复制到 `filesDir/custom_fonts/{reading,code}.ttf`，不依赖 SAF 长期权限
+- WebView 通过 `/__mdr_fonts/` 提供字体；自定义字体 URL 带 `?v=<lastModified>` 规避缓存
+- 内置字体声明在 `android-host.html` 的 `@font-face`，与 `FontResourceHandler.BUNDLED_FONTS`、`ReaderRendererSettings` 的字体栈必须保持一致（`BundledFontsTest` 检查）
+
+## 编辑器约定
+
+- 编辑器页面与阅读器同源（`WebViewAssetLoader`），图片走 `/__mdr/saf/<token>/...`
+- Kotlin 是文件、保存状态和工具栏的权威；页面是文本、选区、撤销历史的权威
+- 文本变化通过 `__yansuiBridge.onChange` 防抖回传；保存前用 `requestText` 拉取最新文本
+- Markdown 高亮、代码块高亮、图片 widget 均在 `assets/editor/editor.js` 内实现
+- 图片 widget 显示在图片语法行下方，源码保持可编辑
+
+## 构建
+
+本机为 aarch64，官方 Android build-tools 无 Linux ARM64 版本，因此**不要在本机跑 Gradle**。构建统一走 GitHub Actions：
+
+- `.github/workflows/build-apk.yml`：手动触发或 push 到 main，构建 debug APK 并上传 artifact
+- 下载：`gh run download <run-id> -n yansui-writer-debug`
+
+## 上游关系
+
+- `origin`：`git@github.com:qitry/mark-reader.git`
+- `upstream`：`git@github.com:usamaiqb/mark-reader.git`
+- 上游渲染器代码尽量少改；本项目改动集中在字体、编辑器、汉化和包名。

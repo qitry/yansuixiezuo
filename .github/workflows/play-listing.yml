@@ -36,7 +36,7 @@ jobs:
         run: |
           VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K\d+' app/build.gradle.kts)
           bundle exec fastlane supply \
-            --package_name com.markreader \
+            --package_name com.yansui.writer \
             --track "$TRACK" \
             --version_code "$VERSION_CODE" \
             --metadata_path fastlane/metadata/android \

@@ -198,6 +198,19 @@ view.on('find', state => bridge.findState(state.index, state.total));
 let codeFontFamily;
 
 /**
+ * The user's imported font files, declared at runtime.
+ *
+ * They cannot live in the static `@font-face` block in `android-host.html` because their bytes
+ * are copied into the app's private storage, not shipped in `res/font/`. The URL carries a
+ * version query so replacing a file cannot leave the WebView's font cache serving the old face.
+ * Both are undefined until the app sends one.
+ *
+ * @type {string | undefined}
+ */
+let customReadingFontUrl;
+let customCodeFontUrl;
+
+/**
  * The one setting `parseConfig` does not validate, validated the same way it would be.
  *
  * Optional chaining because callers pass a payload that may not be an object at all, and a
@@ -208,6 +221,52 @@ let codeFontFamily;
 function validCodeFontFamily(raw) {
 	const family = raw?.codeFontFamily;
 	return typeof family === 'string' && family.trim().length > 0 ? family : undefined;
+}
+
+/**
+ * Only the two paths this host serves, with a numeric version. The value becomes a CSS `url()`
+ * inside a stylesheet, so it is checked against a fixed shape rather than escaped.
+ *
+ * @returns {string | undefined}
+ */
+function validCustomFontUrl(value) {
+	return typeof value === 'string' &&
+		/^\/__mdr_fonts\/custom_(reading|code)\.ttf\?v=\d+$/.test(value)
+		? value
+		: undefined;
+}
+
+/**
+ * Declares (or replaces) one imported face, or removes it when the setting no longer uses one.
+ *
+ * `font-weight` is declared twice against the same file because a variable range is not
+ * supported by every WebView this app still installs on.
+ */
+function applyCustomFontFace(id, family, url) {
+	const existing = document.getElementById(id);
+	if (!url) {
+		existing?.remove();
+		return;
+	}
+	const style = existing ?? document.createElement('style');
+	style.id = id;
+	style.textContent = `@font-face {
+		font-family: "${family}";
+		font-style: normal;
+		font-weight: 400;
+		font-display: swap;
+		src: url("${url}");
+	}
+	@font-face {
+		font-family: "${family}";
+		font-style: normal;
+		font-weight: 700;
+		font-display: swap;
+		src: url("${url}");
+	}`;
+	if (!existing) {
+		document.head.appendChild(style);
+	}
 }
 
 /**
@@ -551,6 +610,18 @@ const page = {
 		const after = setConfig(parseConfig(raw));
 
 		codeFontFamily = validCodeFontFamily(raw) ?? codeFontFamily;
+		customReadingFontUrl = validCustomFontUrl(raw?.customReadingFontUrl) ?? customReadingFontUrl;
+		customCodeFontUrl = validCustomFontUrl(raw?.customCodeFontUrl) ?? customCodeFontUrl;
+		applyCustomFontFace(
+			'mr-custom-reading-font',
+			'Yansui Custom Reading',
+			customReadingFontUrl
+		);
+		applyCustomFontFace(
+			'mr-custom-code-font',
+			'Yansui Custom Code',
+			customCodeFontUrl
+		);
 
 		applyTypography();
 		view.applyTheme();

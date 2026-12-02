@@ -25,15 +25,15 @@ val releaseKeyAlias: String? = keystoreProperties["keyAlias"] as? String ?: Syst
 val releaseKeyPassword: String? = keystoreProperties["keyPassword"] as? String ?: System.getenv("KEY_PASSWORD")
 
 android {
-    namespace = "com.markreader"
+    namespace = "com.yansui.writer"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.markreader"
+        applicationId = "com.yansui.writer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.1.2"
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
