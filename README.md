@@ -2,7 +2,8 @@
 
 一款本地优先的 Markdown 阅读与写作应用。基于 [MarkReader](https://github.com/usamaiqb/mark-reader) 改造，保留其渲染器和隐私设计，加入中文界面、中文写作字体和增强编辑器。
 
-官网：<https://qitry.github.io/yansuixiezuo/>
+官网：<https://qitry.github.io/yansuixiezuo/>  
+下载：[GitHub Releases](https://github.com/qitry/yansuixiezuo/releases)
 
 无广告、无追踪、无账号、无网络权限。文件只在设备上读取。
 
