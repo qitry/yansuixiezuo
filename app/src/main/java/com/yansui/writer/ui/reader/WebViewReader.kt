@@ -53,8 +53,6 @@ fun WebViewReader(
     /** The document's own URI, adopted into the host's path space so relative images resolve. */
     documentUri: String,
     fileName: String,
-    /** A folder the user granted for this document, so sibling images can resolve. */
-    treeUri: String? = null,
     settings: RendererSettings,
     padding: PaddingValues,
     savedScrollY: State<Int>,
@@ -79,6 +77,8 @@ fun WebViewReader(
     /** Which match the page's find is on, and how many there are. An index of -1 means none. */
     onFindStateChange: (index: Int, total: Int) -> Unit,
     modifier: Modifier = Modifier,
+    /** A folder the user granted for this document, so sibling images can resolve. */
+    treeUri: String? = null,
     /**
      * Chrome drawn over the reader. Pushed into the page as document padding rather than applied
      * here, for the same reason [RenderedTextView] puts it inside its `ScrollView`: the chrome

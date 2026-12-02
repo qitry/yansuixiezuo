@@ -48,11 +48,12 @@ fun WebViewPreview(
      */
     documentUri: String?,
     fileName: String,
-    treeUri: String? = null,
     settings: RendererSettings,
     /** This WebView cannot run the renderer, so there is no preview to draw. */
     onRendererUnavailable: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A folder the user granted for this document, so sibling images can resolve. */
+    treeUri: String? = null,
 ) {
     // The host outlives this composition, so it would otherwise hold the callback the first one
     // happened to pass.
