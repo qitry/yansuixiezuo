@@ -30,6 +30,8 @@ object MarkdownFormat : DocumentFormat {
 
     override val creationMimeType = "text/markdown"
 
+    override val editorLanguage = "markdown"
+
     /**
      * Null: handing text over cannot fail.
      *

@@ -58,6 +58,7 @@ import { php } from "@codemirror/lang-php";
 import { xml } from "@codemirror/lang-xml";
 import { csharp, dart, kotlin, objectiveC, scala } from "@codemirror/legacy-modes/mode/clike";
 import { shell } from "@codemirror/legacy-modes/mode/shell";
+import { properties } from "@codemirror/legacy-modes/mode/properties";
 import { ruby } from "@codemirror/legacy-modes/mode/ruby";
 import { toml } from "@codemirror/legacy-modes/mode/toml";
 import { dockerFile } from "@codemirror/legacy-modes/mode/dockerfile";
@@ -66,6 +67,9 @@ import { tags } from "@lezer/highlight";
 
 const bridge = window.__yansuiBridge;
 const RESOURCE_PREFIX = "/__mdr";
+
+/** Above this, the page reports a dirty flag instead of pushing the whole text. */
+const LARGE_DOCUMENT_CHARS = 512 * 1024;
 
 const requestedTheme = new URLSearchParams(location.search).get("theme");
 const initialTheme = requestedTheme ||
@@ -76,6 +80,8 @@ let suppressChange = false;
 let changeTimer = null;
 let currentSettings = null;
 let allowNetworkImages = false;
+let currentLanguage = "markdown";
+let documentRequest = 0;
 
 const refreshImages = StateEffect.define();
 
@@ -131,8 +137,36 @@ const codeLanguages = {
     dockerfile: languageOf(StreamLanguage.define(dockerFile)),
     docker: languageOf(StreamLanguage.define(dockerFile)),
     powershell: languageOf(StreamLanguage.define(powerShell)),
-    ps1: languageOf(StreamLanguage.define(powerShell))
+    ps1: languageOf(StreamLanguage.define(powerShell)),
+    // Configuration files: `#` and `;` are comments here, never Markdown headings.
+    properties: languageOf(StreamLanguage.define(properties)),
+    ini: languageOf(StreamLanguage.define(properties)),
+    conf: languageOf(StreamLanguage.define(properties)),
+    cfg: languageOf(StreamLanguage.define(properties)),
+    editorconfig: languageOf(StreamLanguage.define(properties)),
+    env: languageOf(StreamLanguage.define(properties)),
+    gitignore: languageOf(StreamLanguage.define(shell)),
+    gitattributes: languageOf(StreamLanguage.define(shell)),
+    // Component files are close enough to HTML for the editor's purposes.
+    vue: languageOf(html()),
+    svelte: languageOf(html()),
+    astro: languageOf(html())
 };
+
+/** The language extension a document switches to. Markdown is the only one with images. */
+function languageSupport(language) {
+    const id = String(language || "plaintext").toLowerCase();
+    if (id === "markdown" || id === "md") {
+        return markdown({
+            base: markdownLanguage,
+            // The callback receives the fence's info string (for example "js"), not an object.
+            codeLanguages: info =>
+                codeLanguages[String(info || "").trim().split(/\s+/)[0].toLowerCase()] || null
+        });
+    }
+    if (id === "plaintext" || id === "text") return [];
+    return codeLanguages[id] || [];
+}
 
 /** The Markdown tokens the editor paints. CSS variables keep the palette in one place. */
 const markdownHighlightStyle = HighlightStyle.define([
@@ -235,6 +269,9 @@ class ImageWidget extends WidgetType {
 }
 
 function buildBlockDecorations(state) {
+    // Code and configuration are not Markdown: a `#` line is a comment, not a heading, and
+    // `![...]` in a JavaScript string is not an image to render.
+    if (currentLanguage !== "markdown") return Decoration.none;
     const text = state.doc.toString();
     const codeRanges = findCodeRanges(text);
     const codeLines = new Set();
@@ -333,6 +370,16 @@ function resolveImageUrl(url) {
 
 const themeCompartment = new Compartment();
 const placeholderCompartment = new Compartment();
+const languageCompartment = new Compartment();
+const contentAttributesCompartment = new Compartment();
+
+function contentAttributes(markdownMode) {
+    return EditorView.contentAttributes.of(
+        markdownMode
+            ? { spellcheck: "true", autocapitalize: "sentences", autocorrect: "on" }
+            : { spellcheck: "false", autocapitalize: "off", autocorrect: "off" }
+    );
+}
 
 function editorTheme(dark) {
     return EditorView.theme({
@@ -528,20 +575,12 @@ const extensions = [
     bracketMatching(),
     closeBrackets(),
     indentOnInput(),
-    markdown({
-        base: markdownLanguage,
-        // The callback receives the fence's info string (for example "js"), not an object.
-        codeLanguages: info => codeLanguages[String(info || "").trim().split(/\s+/)[0].toLowerCase()] || null
-    }),
+    languageCompartment.of(languageSupport("markdown")),
     syntaxHighlighting(markdownHighlightStyle),
     placeholderCompartment.of(placeholder("开始写 Markdown…")),
     blockDecorations,
     themeCompartment.of(editorTheme(initialTheme === "dark" || initialTheme === "amoled")),
-    EditorView.contentAttributes.of({
-        spellcheck: "true",
-        autocapitalize: "sentences",
-        autocorrect: "on"
-    }),
+    contentAttributesCompartment.of(contentAttributes(true)),
     EditorState.phrases.of({
         "Find": "查找",
         "Replace": "替换",
@@ -575,6 +614,12 @@ function scheduleChange() {
     if (suppressChange) return;
     clearTimeout(changeTimer);
     changeTimer = setTimeout(() => {
+        // The bridge is a Binder transaction. A large document does not fit through it, so
+        // the page reports "dirty" and Kotlin asks for the text in chunks when it needs it.
+        if (view.state.doc.length > LARGE_DOCUMENT_CHARS) {
+            bridge?.onDirty?.();
+            return;
+        }
         const selection = view.state.selection.main;
         bridge?.onChange(view.state.doc.toString(), selection.from, selection.to);
     }, 180);
@@ -585,6 +630,19 @@ function replaceDocument(text) {
     view.setState(EditorState.create({ doc: text, extensions }));
     suppressChange = false;
     clearTimeout(changeTimer);
+}
+
+function applyLanguage(language) {
+    const next = String(language || "plaintext").toLowerCase();
+    const changed = next !== currentLanguage;
+    currentLanguage = next;
+    view.dispatch({
+        effects: [
+            languageCompartment.reconfigure(languageSupport(next)),
+            contentAttributesCompartment.reconfigure(contentAttributes(next === "markdown")),
+            ...(changed ? [refreshImages.of(null)] : [])
+        ]
+    });
 }
 
 function wrapSelection(prefix, suffix) {
@@ -674,12 +732,43 @@ window.__yansuiEditor = {
         const payload = typeof json === "string" ? JSON.parse(json) : json;
         documentPath = payload.path || null;
         replaceDocument(String(payload.text ?? ""));
+        applyLanguage(payload.language || "markdown");
         // setState builds a fresh state, which would otherwise drop the theme and placeholder
         // compartments configured before the document arrived.
         if (currentSettings) applySettings(currentSettings);
     },
+    /**
+     * The large-document path: the text is fetched from the host rather than carried in the
+     * bridge call. `setDocument` remains for small documents and for tests.
+     */
+    async setDocumentUrl(json) {
+        const payload = typeof json === "string" ? JSON.parse(json) : json;
+        const request = ++documentRequest;
+        try {
+            const response = await fetch(payload.url, { cache: "no-store" });
+            if (!response.ok) throw new Error(`document fetch failed: ${response.status}`);
+            const text = await response.text();
+            if (request !== documentRequest) return;
+            documentPath = payload.path || null;
+            replaceDocument(text);
+            applyLanguage(payload.language || "plaintext");
+            if (currentSettings) applySettings(currentSettings);
+        } catch (error) {
+            if (request === documentRequest) {
+                console.error("[editor] could not load the document text", error);
+            }
+        }
+    },
     getText() {
         return view.state.doc.toString();
+    },
+    getTextLength() {
+        return view.state.doc.length;
+    },
+    getTextChunk(from, to) {
+        const start = Math.max(0, Math.min(Number(from) || 0, view.state.doc.length));
+        const end = Math.max(start, Math.min(Number(to) || start, view.state.doc.length));
+        return view.state.doc.sliceString(start, end);
     },
     setSettings(json) {
         const settings = typeof json === "string" ? JSON.parse(json) : json;

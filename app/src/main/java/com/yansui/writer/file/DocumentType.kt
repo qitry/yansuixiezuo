@@ -12,6 +12,14 @@ package com.yansui.writer.file
 sealed interface DocumentType {
     data object Markdown : DocumentType
 
+    /**
+     * A document that can be previewed as a web page.
+     *
+     * Kept apart from [SourceCode] because the preview is the point: HTML opened as source is
+     * still editable, but its rendered form is what a reader wants first.
+     */
+    data object Html : DocumentType
+
     data class SourceCode(val language: String) : DocumentType
 
     data object Csv : DocumentType

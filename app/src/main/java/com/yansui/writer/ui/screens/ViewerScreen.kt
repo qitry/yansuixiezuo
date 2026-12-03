@@ -128,6 +128,7 @@ import com.yansui.writer.ui.export.ExportManager
 import com.yansui.writer.ui.export.exportSourceFor
 import com.yansui.writer.ui.export.renderExportDocument
 import com.yansui.writer.ui.resolve
+import com.yansui.writer.ui.reader.HtmlPreview
 import com.yansui.writer.ui.reader.RenderedTextView
 import com.yansui.writer.ui.reader.chromeDragObserver
 import com.yansui.writer.ui.reader.WebViewReader
@@ -873,6 +874,12 @@ fun ViewerScreen(
                                 onOutlineChange = viewModel::onOutlineChanged,
                                 onActiveHeadingChange = viewModel::onActiveHeadingChanged,
                                 onFindStateChange = viewModel::onFindStateChanged
+                            )
+                            is ReaderContent.Html -> HtmlPreview(
+                                source = content.source,
+                                backgroundColor = surfaceColor,
+                                contentColor = contentColor,
+                                modifier = Modifier.fillMaxSize()
                             )
                             is ReaderContent.Spans,
                             is ReaderContent.Table -> RenderedTextView(

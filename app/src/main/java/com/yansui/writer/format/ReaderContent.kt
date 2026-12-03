@@ -32,6 +32,15 @@ sealed interface ReaderContent {
     data class Markdown(val source: String) : ReaderContent
 
     /**
+     * HTML source, drawn by a sandboxed preview WebView rather than the Markdown renderer.
+     *
+     * The preview disables JavaScript and network access: a document opened from a file manager
+     * is untrusted input, and "show me this page" is not a reason to let it run code or call
+     * home. Its inline styles and images still work.
+     */
+    data class Html(val source: String) : ReaderContent
+
+    /**
      * A document as text, styled or not.
      *
      * [text] is a `CharSequence` rather than a `Spanned` because unstyled text is a real case,

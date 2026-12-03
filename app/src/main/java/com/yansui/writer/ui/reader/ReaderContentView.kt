@@ -136,7 +136,7 @@ fun RenderedTextView(
     // reader, not a crashed one.
     val text: CharSequence = when (content) {
         is ReaderContent.Spans -> content.text
-        is ReaderContent.Markdown, is ReaderContent.Table -> ""
+        is ReaderContent.Html, is ReaderContent.Markdown, is ReaderContent.Table -> ""
     }
     val contentKey = remember(
         text,

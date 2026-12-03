@@ -120,8 +120,9 @@ import com.yansui.writer.data.LocalImageStore
 import com.yansui.writer.file.FileAccessManager
 import com.yansui.writer.file.tryTakePersistablePermission
 import com.yansui.writer.format.ReaderContent
-import com.yansui.writer.ui.resolve
+import com.yansui.writer.ui.reader.HtmlPreview
 import com.yansui.writer.ui.reader.WebViewPreview
+import com.yansui.writer.ui.resolve
 import com.yansui.writer.webview.EditorHostHolder
 import com.yansui.writer.webview.EditorSettings
 import com.yansui.writer.webview.EditorWebViewHost
@@ -225,12 +226,17 @@ fun EditorScreen(
     }
     val editorHolder = editorHostHolder
     val editorHost = remember(context, scope, editorHolder) {
-        editorHolder?.acquire(initialEditorTheme, viewModel) { text ->
+        editorHolder?.acquire(
+            theme = initialEditorTheme,
+            token = viewModel,
+            onDirty = viewModel::onEditorDirty
+        ) { text ->
             viewModel.onTextChanged(text)
         } ?: EditorWebViewHost(
             context = context,
             scope = scope,
-            initialTheme = initialEditorTheme
+            initialTheme = initialEditorTheme,
+            onDirty = viewModel::onEditorDirty
         ) { text -> viewModel.onTextChanged(text) }
     }
     DisposableEffect(editorHost, editorHolder) {
@@ -281,7 +287,7 @@ fun EditorScreen(
     // Adopted once the document is loaded: the draft's path has to carry the real file name,
     // because the editor resolves the document's relative images against it.
     var documentPath by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(editorHost, uiState.isLoading, treeUri) {
+    LaunchedEffect(editorHost, uiState.isLoading, uiState.editorLanguage, treeUri) {
         if (!uiState.isLoading) {
             val path = editorHost.adoptDocument(
                 uriString = uriString,
@@ -289,7 +295,7 @@ fun EditorScreen(
                 treeUriString = treeUri?.toString()
             )
             documentPath = path
-            editorHost.showDocument(uiState.text, path)
+            editorHost.showDocument(uiState.text, path, uiState.editorLanguage)
         }
     }
     DisposableEffect(editorHost, documentPath) {
@@ -600,6 +606,14 @@ fun EditorScreen(
                                         ),
                                         onRendererUnavailable = { previewUnavailable = true }
                                     )
+                                    is ReaderContent.Html -> {
+                                        val previewColors = readerColorsFor(uiState.previewTheme)
+                                        HtmlPreview(
+                                            source = previewText.source,
+                                            backgroundColor = previewColors.surface,
+                                            contentColor = previewColors.content
+                                        )
+                                    }
                                     // Nothing else reaches here: the pane is only offered where
                                     // the format sets `hasEditorPreview`, and the one that does
                                     // renders through the page. Spelled out rather than hidden

@@ -18,6 +18,7 @@ class EditorHostHolder(
     private var host: EditorWebViewHost? = null
     private var destroyed = false
     private var listener: (String) -> Unit = {}
+    private var dirtyListener: () -> Unit = {}
     private var listenerToken: Any? = null
 
     fun warmUp(theme: ReaderThemePreference = ReaderThemePreference.Light) {
@@ -28,9 +29,11 @@ class EditorHostHolder(
     fun acquire(
         theme: ReaderThemePreference,
         token: Any,
+        onDirty: () -> Unit = {},
         onTextChanged: (String) -> Unit,
     ): EditorWebViewHost {
         listener = onTextChanged
+        dirtyListener = onDirty
         listenerToken = token
         return host ?: create(theme).also { host = it }
     }
@@ -39,6 +42,7 @@ class EditorHostHolder(
     fun release(released: EditorWebViewHost, token: Any) {
         if (host === released && listenerToken === token) {
             listener = {}
+            dirtyListener = {}
             listenerToken = null
         }
     }
@@ -48,10 +52,16 @@ class EditorHostHolder(
         host?.destroy()
         host = null
         listener = {}
+        dirtyListener = {}
         listenerToken = null
     }
 
     private fun create(theme: ReaderThemePreference): EditorWebViewHost =
-        EditorWebViewHost(context, scope, theme) { text -> listener(text) }
+        EditorWebViewHost(
+            context,
+            scope,
+            theme,
+            onDirty = { dirtyListener() }
+        ) { text -> listener(text) }
 }
 

@@ -47,6 +47,35 @@ class DocumentTypeResolverTest {
     }
 
     @Test
+    fun `html is a previewable document, not a fenced source file`() {
+        assertEquals(DocumentType.Html, DocumentTypeResolver.resolveFromHints("page.html"))
+        assertEquals(DocumentType.Html, DocumentTypeResolver.resolveFromHints("page.htm"))
+        assertEquals(
+            DocumentType.Html,
+            DocumentTypeResolver.resolveFromHints("download", "text/html; charset=utf-8")
+        )
+    }
+
+    @Test
+    fun `configuration files are properties, not markdown`() {
+        // A `#` comment is the reason: Markdown would paint it as a heading.
+        listOf(
+            "app.conf",
+            "settings.ini",
+            "local.properties",
+            ".env",
+            ".env.local",
+            ".editorconfig",
+        ).forEach {
+            assertEquals(
+                it,
+                DocumentType.SourceCode("properties"),
+                DocumentTypeResolver.resolveFromHints(it)
+            )
+        }
+    }
+
+    @Test
     fun `source code carries its own language, not a highlighter grammar`() {
         assertEquals(
             DocumentType.SourceCode("rust"),

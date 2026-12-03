@@ -60,6 +60,8 @@ class SourceCodeFormat(private val language: String) : DocumentFormat {
      */
     override val creationMimeType = "text/plain"
 
+    override val editorLanguage: String = language
+
     /**
      * Null: fencing text cannot fail.
      *

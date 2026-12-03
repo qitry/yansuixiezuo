@@ -561,6 +561,12 @@ const RENDER_SETTINGS = ['frontMatter'];
 
 // -------------------------------------------------------------- the page's own surface
 
+/**
+ * Which fetch is allowed to paint. A slow document must not overwrite a newer one, and a
+ * document replaced while its fetch was in flight is exactly that case.
+ */
+let documentRequest = 0;
+
 const page = {
 	/**
 	 * @param json {string} a JSON `{ path, text, rootPath?, preserveScroll? }`. Kotlin hands it
@@ -574,6 +580,36 @@ const page = {
 			{ path: payload.path, text: payload.text },
 			{ preserveScroll: payload.preserveScroll === true },
 		);
+	},
+
+	/**
+	 * The same document, fetched from the host instead of carried in the call.
+	 *
+	 * This is the path for large documents: `evaluateJavascript` is a Binder transaction with a
+	 * size ceiling, and a source file or minified HTML page can cross it. Fetching from the
+	 * asset-loader origin keeps the payload on the page's own HTTP stack.
+	 *
+	 * @param json {string} a JSON `{ url, path, rootPath?, preserveScroll? }`.
+	 */
+	async showDocumentUrl(json) {
+		const payload = JSON.parse(json);
+		const request = ++documentRequest;
+		try {
+			const response = await fetch(payload.url, { cache: 'no-store' });
+			if (!response.ok) throw new Error(`document fetch failed: ${response.status}`);
+			const text = await response.text();
+			if (request !== documentRequest) return;
+			view.setRootPath(payload.rootPath ?? undefined);
+			view.setDocument(
+				{ path: payload.path, text },
+				{ preserveScroll: payload.preserveScroll === true },
+			);
+		}
+		catch (error) {
+			if (request === documentRequest) {
+				console.error('[host] could not load the document text', error);
+			}
+		}
 	},
 
 	/**

@@ -168,9 +168,13 @@ class WebViewDocumentHost(
      */
     internal val paths = SafPathSpace(context)
 
+    private val documentText = DocumentTextHandler()
+
     private val assetLoader = WebViewAssetLoader.Builder()
         // The vendored renderer: its modules, its stylesheets, and the host page itself.
         .addPathHandler(ASSETS_PREFIX, WebViewAssetLoader.AssetsPathHandler(context))
+        // The open document's text, for documents too large for the JS bridge.
+        .addPathHandler(TEXT_PREFIX, documentText)
         // Document resources, out of the virtual path space.
         .addPathHandler(RESOURCE_PREFIX, DocumentResourceHandler(paths) { miss ->
             Log.i(TAG, "no document resource at $miss")
@@ -300,11 +304,15 @@ class WebViewDocumentHost(
             // document pushed into a page that is not up yet would otherwise be timed from
             // before the page existed and report the fixed cost twice.
             documentPushedAt = SystemClock.uptimeMillis()
+            // A large document cannot cross `evaluateJavascript`: that bridge is a Binder
+            // transaction, and a source file or a minified HTML page can exceed its ceiling.
+            // The page fetches the text from the asset loader instead, which is a stream.
+            val token = documentText.put(text)
             call(
-                "showDocument",
+                "showDocumentUrl",
                 JSONObject()
+                    .put("url", "$ORIGIN$TEXT_PREFIX$token")
                     .put("path", virtualPath)
-                    .put("text", text)
                     .put("rootPath", rootPath ?: JSONObject.NULL)
                     .put("preserveScroll", preserveScroll),
             )

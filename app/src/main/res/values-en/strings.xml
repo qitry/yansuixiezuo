@@ -83,6 +83,7 @@
     <!-- Viewer chrome -->
     <string name="viewer_subtitle_markdown">Markdown</string>
     <string name="viewer_subtitle_source_code">Source code</string>
+    <string name="viewer_subtitle_html">HTML</string>
     <string name="viewer_subtitle_plain_text">Plain text</string>
     <string name="viewer_subtitle_raw_mode">Raw mode</string>
     <string name="viewer_subtitle_rendered_mode">Rendered mode</string>
@@ -155,6 +156,7 @@
     <string name="editor_tab_edit">Edit</string>
     <string name="editor_tab_preview">Preview</string>
     <string name="editor_placeholder_markdown">Start writing markdown…</string>
+    <string name="editor_placeholder_html">Start writing HTML…</string>
     <string name="editor_placeholder_text">Start typing…</string>
     <string name="editor_rendering_preview">Rendering preview…</string>
     <string name="editor_preview_unavailable">The system WebView on this device cannot render a preview. Keep writing in the Edit tab.</string>

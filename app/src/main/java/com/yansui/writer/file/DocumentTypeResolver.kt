@@ -32,10 +32,12 @@ object DocumentTypeResolver {
     fun recognize(fileName: String, mimeType: String? = null): DocumentType? {
         val name = fileName.substringAfterLast('/').lowercase()
         val extension = name.substringAfterLast('.', "")
-        val byName = if (extension.isEmpty()) {
-            EXTENSIONLESS_NAMES[name]
-        } else {
-            byExtension(extension)
+        val byName = when {
+            // `.env`, `.env.local`, `.env.production` — the family is one kind of file even
+            // though only the first has a useful extension.
+            name.startsWith(".env") -> DocumentType.SourceCode("properties")
+            extension.isEmpty() -> EXTENSIONLESS_NAMES[name]
+            else -> byExtension(extension)
         }
         return byName ?: byMimeType(mimeType)
     }
@@ -72,8 +74,11 @@ object DocumentTypeResolver {
 
     private fun byExtension(extension: String): DocumentType? = when (extension) {
         in MARKDOWN_EXTENSIONS -> DocumentType.Markdown
+        in HTML_EXTENSIONS -> DocumentType.Html
         in CSV_EXTENSIONS -> DocumentType.Csv
         in PLAIN_TEXT_EXTENSIONS -> DocumentType.PlainText
+        in PROPERTIES_EXTENSIONS -> DocumentType.SourceCode("properties")
+        in SHELL_CONFIG_EXTENSIONS -> DocumentType.SourceCode("shell")
         else -> SOURCE_CODE_EXTENSIONS[extension]?.let { DocumentType.SourceCode(it) }
     }
 
@@ -89,9 +94,24 @@ object DocumentTypeResolver {
         "md", "markdown", "mdown", "mkd", "mkdn", "mdwn", "mdtxt", "mdtext", "workbook"
     )
 
+    private val HTML_EXTENSIONS = setOf("html", "htm", "xhtml")
+
     private val CSV_EXTENSIONS = setOf("csv")
 
-    private val PLAIN_TEXT_EXTENSIONS = setOf("txt", "text", "log")
+    private val PLAIN_TEXT_EXTENSIONS = setOf("txt", "text", "log", "lock")
+
+    /**
+     * Key/value configuration files. They use `#` (or `;`) for comments, which is exactly why
+     * they must not be parsed as Markdown: a comment at the start of a line is a heading there.
+     */
+    private val PROPERTIES_EXTENSIONS = setOf(
+        "ini", "conf", "cfg", "properties", "prefs", "env", "editorconfig",
+        "npmrc", "yarnrc", "babelrc", "eslintrc", "prettierrc", "stylelintrc",
+        "htaccess", "htpasswd", "desktop", "service", "rules", "reg"
+    )
+
+    /** Hash-comment pattern files; shell highlighting is the closest useful grammar. */
+    private val SHELL_CONFIG_EXTENSIONS = setOf("gitignore", "gitattributes", "dockerignore")
 
     private val SOURCE_CODE_EXTENSIONS = mapOf(
         "java" to "java",
@@ -120,26 +140,43 @@ object DocumentTypeResolver {
         "gradle" to "groovy",
         "dart" to "dart",
         "json" to "json",
+        "map" to "json",
         "yaml" to "yaml",
         "yml" to "yaml",
         "toml" to "toml",
-        "html" to "html",
-        "htm" to "html",
+        "vue" to "html",
+        "svelte" to "html",
+        "astro" to "html",
         "xml" to "xml",
         "svg" to "xml",
         "css" to "css",
+        "scss" to "css",
+        "less" to "css",
         "sql" to "sql",
         "sh" to "bash",
         "bash" to "bash",
         "zsh" to "bash",
+        "ps1" to "powershell",
+        "bat" to "batch",
+        "cmd" to "batch",
         "mk" to "makefile",
+        "cmake" to "cmake",
         "tex" to "latex",
-        "latex" to "latex"
+        "latex" to "latex",
+        "diff" to "diff",
+        "patch" to "diff",
+        "graphql" to "graphql",
+        "gql" to "graphql",
+        "proto" to "protobuf",
+        "http" to "http",
+        "rest" to "http"
     )
 
     private val EXTENSIONLESS_NAMES = mapOf(
         "makefile" to DocumentType.SourceCode("makefile"),
-        "dockerfile" to DocumentType.SourceCode("bash"),
+        "gnumakefile" to DocumentType.SourceCode("makefile"),
+        "dockerfile" to DocumentType.SourceCode("dockerfile"),
+        "containerfile" to DocumentType.SourceCode("dockerfile"),
         "license" to DocumentType.PlainText,
         "readme" to DocumentType.PlainText
     )
@@ -149,18 +186,23 @@ object DocumentTypeResolver {
         "text/x-markdown" to DocumentType.Markdown,
         "text/csv" to DocumentType.Csv,
         "text/comma-separated-values" to DocumentType.Csv,
-        "text/html" to DocumentType.SourceCode("html"),
+        "text/html" to DocumentType.Html,
+        "application/xhtml+xml" to DocumentType.Html,
         "text/css" to DocumentType.SourceCode("css"),
         "text/javascript" to DocumentType.SourceCode("javascript"),
         "text/xml" to DocumentType.SourceCode("xml"),
         "text/x-java-source" to DocumentType.SourceCode("java"),
         "text/x-python" to DocumentType.SourceCode("python"),
         "text/x-yaml" to DocumentType.SourceCode("yaml"),
+        "text/x-ini" to DocumentType.SourceCode("properties"),
+        "text/x-conf" to DocumentType.SourceCode("properties"),
+        "application/x-properties" to DocumentType.SourceCode("properties"),
         "application/json" to DocumentType.SourceCode("json"),
         "application/xml" to DocumentType.SourceCode("xml"),
         "application/javascript" to DocumentType.SourceCode("javascript"),
         "application/x-yaml" to DocumentType.SourceCode("yaml"),
-        "application/x-sh" to DocumentType.SourceCode("bash")
+        "application/x-sh" to DocumentType.SourceCode("bash"),
+        "application/x-bat" to DocumentType.SourceCode("batch")
     )
 }
 

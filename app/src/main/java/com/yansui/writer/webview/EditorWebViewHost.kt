@@ -45,10 +45,13 @@ class EditorWebViewHost(
     private val context: Context,
     private val scope: CoroutineScope,
     private val initialTheme: ReaderThemePreference = ReaderThemePreference.Light,
+    /** Called when the page has changed but its text is too large to push across the bridge. */
+    private val onDirty: () -> Unit = {},
     private val onTextChanged: (String) -> Unit,
 ) {
 
     private val paths = SafPathSpace(context)
+    private val documentText = DocumentTextHandler()
 
     private val pageReady = CompletableDeferred<Unit>()
     private var ready = false
@@ -61,6 +64,7 @@ class EditorWebViewHost(
     // constructor reaches a later property.
     private val assetLoader = WebViewAssetLoader.Builder()
         .addPathHandler(ASSETS_PREFIX, WebViewAssetLoader.AssetsPathHandler(context))
+        .addPathHandler(TEXT_PREFIX, documentText)
         .addPathHandler(RESOURCE_PREFIX, DocumentResourceHandler(paths) { miss ->
             Log.i(TAG, "no document resource at $miss")
         })
@@ -89,14 +93,19 @@ class EditorWebViewHost(
         paths.forget(virtualPath)
     }
 
-    fun showDocument(text: String, virtualPath: String) {
+    fun showDocument(text: String, virtualPath: String, language: String = "plaintext") {
         scope.launch(Dispatchers.Main) {
             if (!awaitReady()) return@launch
+            // A large source file does not fit through `evaluateJavascript`: the bridge is a
+            // Binder transaction, and a JavaScript bundle can easily exceed its 1 MB ceiling.
+            // The page fetches the text from the asset loader instead, which is a stream.
+            val token = documentText.put(text)
             call(
-                "setDocument",
+                "setDocumentUrl",
                 JSONObject()
-                    .put("text", text)
+                    .put("url", "$ORIGIN$TEXT_PREFIX$token")
                     .put("path", virtualPath)
+                    .put("language", language)
             )
         }
     }
@@ -197,13 +206,57 @@ class EditorWebViewHost(
                 onText(null)
                 return@launch
             }
-            webView.evaluateJavascript("window.__yansuiEditor.getText()") { value ->
-                val text = runCatching {
-                    JSONTokener(value).nextValue() as? String
+            webView.evaluateJavascript("window.__yansuiEditor.getTextLength()") { value ->
+                val length = runCatching {
+                    (JSONTokener(value).nextValue() as? Number)?.toInt()
                 }.getOrNull()
-                onText(text)
+                if (length == null || length < 0) {
+                    onText(null)
+                } else if (length <= LIVE_TEXT_LIMIT_CHARS) {
+                    webView.evaluateJavascript("window.__yansuiEditor.getText()") { text ->
+                        onText(
+                            runCatching {
+                                JSONTokener(text).nextValue() as? String
+                            }.getOrNull()
+                        )
+                    }
+                } else {
+                    readTextInChunks(length, onText)
+                }
             }
         }
+    }
+
+    /**
+     * Reads a large document back in pieces small enough for the JS bridge.
+     *
+     * The page is the authority on its text; this is only how the bytes get out. Each chunk is
+     * a separate `evaluateJavascript` result, so no single transaction approaches the Binder
+     * limit that made large files crash on open.
+     */
+    private fun readTextInChunks(length: Int, onText: (String?) -> Unit) {
+        val builder = StringBuilder(length)
+        fun read(from: Int) {
+            if (from >= length) {
+                onText(builder.toString())
+                return
+            }
+            val to = minOf(from + TEXT_CHUNK_CHARS, length)
+            webView.evaluateJavascript(
+                "window.__yansuiEditor.getTextChunk($from, $to)"
+            ) { value ->
+                val chunk = runCatching {
+                    JSONTokener(value).nextValue() as? String
+                }.getOrNull()
+                if (chunk == null) {
+                    onText(null)
+                    return@evaluateJavascript
+                }
+                builder.append(chunk)
+                read(to)
+            }
+        }
+        read(0)
     }
 
     fun destroy() {
@@ -353,6 +406,12 @@ class EditorWebViewHost(
             onTextChanged(text)
         }
 
+        /** The document changed, but is too large to send in one bridge call. */
+        @JavascriptInterface
+        fun onDirty() {
+            fromEditorPage { this@EditorWebViewHost.onDirty() }
+        }
+
         private inline fun fromEditorPage(crossinline action: () -> Unit) {
             scope.launch(Dispatchers.Main) {
                 if (webView.url?.startsWith(PAGE_URL) == true) {
@@ -371,6 +430,12 @@ class EditorWebViewHost(
 
         const val READY_TIMEOUT_MS = 10_000L
         const val HTTP_NOT_FOUND = 404
+
+        /** Below this, the page may push its whole text on every debounced change. */
+        const val LIVE_TEXT_LIMIT_CHARS = 512 * 1024
+
+        /** Each `evaluateJavascript` result stays well under the Binder transaction limit. */
+        const val TEXT_CHUNK_CHARS = 256 * 1024
 
         /** The asset-loader origin, which is `https` but never leaves the device. */
         const val ASSET_HOST = "appassets.androidplatform.net"

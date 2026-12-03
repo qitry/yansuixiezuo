@@ -83,6 +83,7 @@
     <!-- Viewer chrome -->
     <string name="viewer_subtitle_markdown">Markdown</string>
     <string name="viewer_subtitle_source_code">源代码</string>
+    <string name="viewer_subtitle_html">HTML</string>
     <string name="viewer_subtitle_plain_text">纯文本</string>
     <string name="viewer_subtitle_raw_mode">原文模式</string>
     <string name="viewer_subtitle_rendered_mode">渲染模式</string>
@@ -154,6 +155,7 @@
     <string name="editor_tab_edit">编辑</string>
     <string name="editor_tab_preview">预览</string>
     <string name="editor_placeholder_markdown">开始写 Markdown…</string>
+    <string name="editor_placeholder_html">开始写 HTML…</string>
     <string name="editor_placeholder_text">开始输入…</string>
     <string name="editor_rendering_preview">正在渲染预览…</string>
     <string name="editor_preview_unavailable">此设备的系统 WebView 无法渲染预览。请继续在“编辑”标签页中写作。</string>

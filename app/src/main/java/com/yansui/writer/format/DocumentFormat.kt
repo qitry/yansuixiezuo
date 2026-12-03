@@ -35,6 +35,15 @@ interface DocumentFormat {
     val creationMimeType: String
 
     /**
+     * The language the editor's CodeMirror page should switch to for this format.
+     *
+     * Plain text is the floor: a format with nothing to highlight gets no language extension,
+     * which is what keeps a `.conf` file's `#` comments from being painted as Markdown headings.
+     */
+    val editorLanguage: String
+        get() = "plaintext"
+
+    /**
      * What to tell the user when [load] returns null.
      *
      * Null for a format that cannot fail, which is one decision rather than two: a format whose

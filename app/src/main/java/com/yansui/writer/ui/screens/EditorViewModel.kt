@@ -66,6 +66,8 @@ data class EditorUiState(
     @StringRes val placeholderRes: Int = R.string.editor_placeholder_text,
     /** The MIME type Save As asks the system picker for. */
     val creationMimeType: String = PLAIN_TEXT_MIME,
+    /** The CodeMirror language id for this document, e.g. `javascript` or `markdown`. */
+    val editorLanguage: String = "plaintext",
     val isModified: Boolean = false,
     val isSaving: Boolean = false,
     val saveResult: SaveResult? = null,
@@ -217,6 +219,16 @@ class EditorViewModel(
         _uiState.value = _uiState.value.copy(text = text, isModified = true)
         if (isPreviewShowing()) {
             viewModelScope.launch { renderPreview(text) }
+        }
+    }
+
+    /**
+     * The page's text is too large to send across the bridge on every keystroke, so it only
+     * reports that it changed. The text is requested in chunks when it is actually needed.
+     */
+    fun onEditorDirty() {
+        if (!_uiState.value.isModified) {
+            _uiState.value = _uiState.value.copy(isModified = true)
         }
     }
 
@@ -381,7 +393,8 @@ class EditorViewModel(
         return copy(
             capabilities = next?.capabilities ?: FormatCapabilities(),
             placeholderRes = next?.editorPlaceholderRes ?: R.string.editor_placeholder_text,
-            creationMimeType = next?.creationMimeType ?: PLAIN_TEXT_MIME
+            creationMimeType = next?.creationMimeType ?: PLAIN_TEXT_MIME,
+            editorLanguage = next?.editorLanguage ?: "plaintext"
         )
     }
 

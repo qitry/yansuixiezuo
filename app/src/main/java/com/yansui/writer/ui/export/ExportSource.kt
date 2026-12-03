@@ -34,6 +34,11 @@ fun exportSourceFor(rendered: ReaderContent?, rawText: String): String = when (r
     // A third implementation here would be one more thing for the change to find.
     is ReaderContent.Spans -> fenced(rendered.text.toString(), language = "")
 
+    // HTML is previewed in its own sandboxed WebView, not through the Markdown renderer. The
+    // export path still feeds a Markdown page, so fencing keeps the source from being parsed as
+    // prose; a native HTML export can use the source directly when it exists.
+    is ReaderContent.Html -> fenced(rendered.source, language = "html")
+
     // No producer today; the planned CSV format is the first. Its source is the honest answer
     // until there is a rendering to ask about — a table has no Markdown form to offer.
     is ReaderContent.Table,

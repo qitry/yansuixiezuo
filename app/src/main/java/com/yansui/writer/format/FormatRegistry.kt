@@ -2,6 +2,7 @@ package com.yansui.writer.format
 
 import com.yansui.writer.file.DocumentType
 import com.yansui.writer.format.code.SourceCodeFormat
+import com.yansui.writer.format.html.HtmlFormat
 import com.yansui.writer.format.markdown.MarkdownFormat
 import com.yansui.writer.format.plaintext.PlainTextFormat
 
@@ -31,6 +32,7 @@ class FormatRegistry(private val markdown: DocumentFormat = MarkdownFormat) {
      */
     fun formatFor(type: DocumentType): DocumentFormat? = when (type) {
         DocumentType.Markdown -> markdown
+        DocumentType.Html -> HtmlFormat
         is DocumentType.SourceCode -> sourceCode.getOrPut(type.language) {
             SourceCodeFormat(type.language)
         }
