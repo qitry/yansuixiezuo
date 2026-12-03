@@ -187,8 +187,8 @@ fun HomeScreen(
     }
 
     LaunchedEffect(Unit) {
-        viewModel.message.collectLatest { messageRes ->
-            snackbarHostState.showSnackbar(context.getString(messageRes))
+        viewModel.message.collectLatest { message ->
+            snackbarHostState.showSnackbar(message)
         }
     }
 

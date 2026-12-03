@@ -63,8 +63,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _navigateToEditor = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val navigateToEditor: SharedFlow<String> = _navigateToEditor.asSharedFlow()
 
-    private val _message = MutableSharedFlow<Int>(extraBufferCapacity = 1)
-    val message: SharedFlow<Int> = _message.asSharedFlow()
+    private val _message = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val message: SharedFlow<String> = _message.asSharedFlow()
 
     data class ShareRequest(val name: String, val text: String)
 
@@ -157,7 +157,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val newUri = workspaceRepository.rename(uriString, newName, fileAccessPreference)
             if (newUri == null) {
-                _message.emit(R.string.workspace_action_failed)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_action_failed))
                 return@launch
             }
             recentFilesRepository.remove(uriString)
@@ -171,7 +171,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteFile(uriString: String) {
         viewModelScope.launch {
             if (!workspaceRepository.delete(uriString, fileAccessPreference)) {
-                _message.emit(R.string.workspace_action_failed)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_action_failed))
                 return@launch
             }
             recentFilesRepository.remove(uriString)
@@ -186,11 +186,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val bytes = workspaceRepository.readBytes(uriString, fileAccessPreference)
             if (bytes == null) {
-                _message.emit(R.string.workspace_action_failed)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_action_failed))
                 return@launch
             }
             if (EncryptedDocumentStore.isEncrypted(bytes)) {
-                _message.emit(R.string.workspace_share_blocked)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_share_blocked))
                 return@launch
             }
             _shareRequests.emit(
@@ -206,11 +206,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val bytes = workspaceRepository.readBytes(uriString, fileAccessPreference)
             if (bytes == null) {
-                _message.emit(R.string.workspace_action_failed)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_action_failed))
                 return@launch
             }
             if (EncryptedDocumentStore.isEncrypted(bytes)) {
-                _message.emit(R.string.workspace_already_encrypted)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_already_encrypted))
                 return@launch
             }
             val recovery = preferences.value.recoveryCode
@@ -223,9 +223,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             if (encrypted == null ||
                 !workspaceRepository.writeBytes(uriString, encrypted, fileAccessPreference)
             ) {
-                _message.emit(R.string.workspace_action_failed)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_action_failed))
             } else {
-                _message.emit(R.string.workspace_encrypted)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_encrypted))
                 refreshWorkspace()
             }
         }
@@ -235,18 +235,18 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val bytes = workspaceRepository.readBytes(uriString, fileAccessPreference)
             if (bytes == null) {
-                _message.emit(R.string.workspace_action_failed)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_action_failed))
                 return@launch
             }
             val plain = EncryptedDocumentStore.decrypt(bytes, password)
             if (plain == null) {
-                _message.emit(R.string.workspace_wrong_password)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_wrong_password))
                 return@launch
             }
             if (!workspaceRepository.writeBytes(uriString, plain, fileAccessPreference)) {
-                _message.emit(R.string.workspace_action_failed)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_action_failed))
             } else {
-                _message.emit(R.string.workspace_decrypted)
+                _message.emit(getApplication<Application>().getString(R.string.workspace_decrypted))
                 refreshWorkspace()
             }
         }
