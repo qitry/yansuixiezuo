@@ -16,6 +16,11 @@
 - 网络图片默认开启，可在设置中关闭；关闭后不主动发起网络请求；所有内置资源本地加载
 - 应用配色固定为 Monochrome（浅色/深色同一灰阶），不再从壁纸取色；首次引导与漫游引导期间强制浅色
 - 未捕获异常写入 `filesDir/crash_logs`，下次启动优先打开崩溃日志页；崩溃日志可在设置中查看/分享/清空
+- 工作区支持长按多选、置顶、批量删除/加密，单文件支持重命名、分享、加密/解密
+- 文档加密格式：`YSEC1` 魔数 + PBKDF2-HMAC-SHA1 派生密钥 + AES-256-GCM；密码与紧急恢复码分别包裹数据密钥
+- 紧急恢复码保存在 DataStore（仅本机），首次引导第四页与“设置 → 隐私守护”可查看/复制/重新生成
+- 编辑器搜索为 Compose 原生栏，通过 `setSearch`/`searchNext`/`replaceAll` 等命令驱动 CodeMirror
+- 编辑器 WebView 由 `EditorHostHolder` 持有并在首页空闲时预热，离开编辑器只释放监听、不销毁页面
 - 文件访问可选 SAF、所有文件访问（MANAGE_EXTERNAL_STORAGE）、Root（`su`）或 Shizuku；默认仍为 SAF
 - 首次三页引导 + 首页/编辑器高亮式漫游引导；完成标记分别持久化（`onboarding_completed`、`home_tour_completed`、`editor_tour_completed`）
 
