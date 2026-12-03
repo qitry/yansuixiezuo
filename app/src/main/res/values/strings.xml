@@ -21,6 +21,7 @@
     <string name="workspace_error">无法读取工作区，请检查文件夹访问权限。</string>
     <string name="workspace_retry">重试</string>
     <string name="workspace_empty_files">工作区中还没有文本文件。</string>
+    <string name="workspace_root">工作区根目录</string>
     <string name="workspace_manage">管理</string>
     <string name="workspace_pin">置顶</string>
     <string name="workspace_unpin">取消置顶</string>

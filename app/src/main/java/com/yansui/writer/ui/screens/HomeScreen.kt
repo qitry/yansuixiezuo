@@ -808,7 +808,11 @@ private fun WorkspaceFileRow(
                 }
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
-                    text = file.relativePath,
+                    text = if (file.relativePath == file.displayName) {
+                        stringResource(R.string.workspace_root)
+                    } else {
+                        file.relativePath
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

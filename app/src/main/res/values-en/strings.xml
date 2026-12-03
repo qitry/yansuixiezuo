@@ -21,6 +21,7 @@
     <string name="workspace_error">Unable to read the workspace. Check folder access.</string>
     <string name="workspace_retry">Retry</string>
     <string name="workspace_empty_files">No text files in this workspace yet.</string>
+    <string name="workspace_root">Workspace root</string>
     <string name="workspace_manage">Manage</string>
     <string name="workspace_pin">Pin</string>
     <string name="workspace_unpin">Unpin</string>
