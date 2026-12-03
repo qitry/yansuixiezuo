@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.yansui.writer.R
 import com.yansui.writer.data.PreferencesRepository
 import com.yansui.writer.data.RecentFile
 import com.yansui.writer.data.RecentFilesRepository

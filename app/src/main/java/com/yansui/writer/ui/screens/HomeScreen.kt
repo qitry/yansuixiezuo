@@ -987,7 +987,7 @@ private fun ManageFileDialog(
             Column {
                 ManageActionRow(
                     icon = Icons.Rounded.Star,
-                    label = stringResource(if (pinned) R.string.workspace_unpin else R.string.workspace_pin),
+                    label = if (pinned) R.string.workspace_unpin else R.string.workspace_pin,
                     onClick = onPin
                 )
                 ManageActionRow(Icons.Rounded.Edit, R.string.workspace_rename, onRename)
@@ -996,7 +996,7 @@ private fun ManageFileDialog(
                 ManageActionRow(Icons.Rounded.Share, R.string.workspace_export_share, onShare)
                 ManageActionRow(
                     icon = Icons.Rounded.DeleteOutline,
-                    label = stringResource(R.string.workspace_delete),
+                    label = R.string.workspace_delete,
                     onClick = onDelete,
                     destructive = true
                 )
