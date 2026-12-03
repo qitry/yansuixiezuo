@@ -37,7 +37,6 @@ import com.yansui.writer.ui.theme.AppTheme
 import com.yansui.writer.ui.theme.MarkReaderTheme
 import com.yansui.writer.ui.theme.resolveReadingFontFamily
 import com.yansui.writer.webview.EditorHostHolder
-import com.yansui.writer.webview.LocalEditorHostHolder
 import com.yansui.writer.webview.LocalReaderHostHolder
 import com.yansui.writer.webview.ReaderHostHolder
 import kotlinx.coroutines.Dispatchers
@@ -121,16 +120,14 @@ class MainActivity : ComponentActivity() {
                 },
                 readingFontFamily = readingFontFamily
             ) {
-                CompositionLocalProvider(
-                    LocalReaderHostHolder provides readerHost,
-                    LocalEditorHostHolder provides editorHostHolder
-                ) {
+                CompositionLocalProvider(LocalReaderHostHolder provides readerHost) {
                     MarkReaderApp(
                         externalUri = externalUri,
                         launchedExternally = launchedExternally,
                         externalUriNonce = externalUriNonce,
                         onboardingCompleted = current.onboardingCompleted,
-                        freshCrash = freshCrash
+                        freshCrash = freshCrash,
+                        editorHostHolder = editorHostHolder
                     )
                 }
             }

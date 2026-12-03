@@ -21,7 +21,8 @@ import com.yansui.writer.ui.screens.ViewerScreen
 fun NavGraphBuilder.markReaderNavGraph(
     navController: NavController,
     externalUri: String?,
-    onboardingCompleted: Boolean
+    onboardingCompleted: Boolean,
+    editorHostHolder: com.yansui.writer.webview.EditorHostHolder? = null
 ) {
     composable(NavRoutes.Onboarding.route) {
         OnboardingScreen(
@@ -146,7 +147,8 @@ fun NavGraphBuilder.markReaderNavGraph(
             onNavigateBack = { navController.popBackStack() },
             onSaveComplete = {
                 navController.previousBackStackEntry?.savedStateHandle?.set("file_saved", true)
-            }
+            },
+            editorHostHolder = editorHostHolder
         )
     }
 }

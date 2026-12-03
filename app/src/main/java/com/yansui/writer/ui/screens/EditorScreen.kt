@@ -122,9 +122,9 @@ import com.yansui.writer.file.tryTakePersistablePermission
 import com.yansui.writer.format.ReaderContent
 import com.yansui.writer.ui.resolve
 import com.yansui.writer.ui.reader.WebViewPreview
+import com.yansui.writer.webview.EditorHostHolder
 import com.yansui.writer.webview.EditorSettings
 import com.yansui.writer.webview.EditorWebViewHost
-import com.yansui.writer.webview.LocalEditorHostHolder
 import com.yansui.writer.webview.rendererSettingsFor
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -138,6 +138,7 @@ fun EditorScreen(
     onNavigateBack: () -> Unit,
     onSaveComplete: () -> Unit,
     modifier: Modifier = Modifier,
+    editorHostHolder: EditorHostHolder? = null,
     viewModel: EditorViewModel = viewModel(
         factory = EditorViewModel.factory(
             LocalContext.current.applicationContext as Application,
@@ -222,7 +223,7 @@ fun EditorScreen(
         AppThemeModePreference.Light -> uiState.userPreferences.readerLightTheme
         AppThemeModePreference.Dark -> uiState.userPreferences.readerDarkTheme
     }
-    val editorHolder = LocalEditorHostHolder.current
+    val editorHolder = editorHostHolder
     val editorHost = remember(context, scope, editorHolder) {
         editorHolder?.acquire(initialEditorTheme, viewModel) { text ->
             viewModel.onTextChanged(text)

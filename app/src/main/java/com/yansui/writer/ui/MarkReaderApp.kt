@@ -25,7 +25,8 @@ fun MarkReaderApp(
     launchedExternally: Boolean,
     externalUriNonce: Long = 0L,
     onboardingCompleted: Boolean = true,
-    freshCrash: Boolean = false
+    freshCrash: Boolean = false,
+    editorHostHolder: com.yansui.writer.webview.EditorHostHolder? = null
 ) {
     val navController = rememberNavController()
     val startDestination = rememberSaveable {
@@ -73,7 +74,7 @@ fun MarkReaderApp(
                 )
         }
     ) {
-        markReaderNavGraph(navController, externalUri, onboardingCompleted)
+        markReaderNavGraph(navController, externalUri, onboardingCompleted, editorHostHolder)
     }
 
     LaunchedEffect(externalUriNonce) {

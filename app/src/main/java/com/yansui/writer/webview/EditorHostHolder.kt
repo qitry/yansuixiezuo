@@ -1,7 +1,6 @@
 package com.yansui.writer.webview
 
 import android.content.Context
-import androidx.compose.runtime.compositionLocalOf
 import com.yansui.writer.data.ReaderThemePreference
 import kotlinx.coroutines.CoroutineScope
 
@@ -56,5 +55,3 @@ class EditorHostHolder(
         EditorWebViewHost(context, scope, theme) { text -> listener(text) }
 }
 
-@Suppress("CompositionLocal")
-val LocalEditorHostHolder = compositionLocalOf<EditorHostHolder?> { null }
