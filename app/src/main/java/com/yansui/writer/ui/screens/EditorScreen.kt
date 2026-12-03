@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -51,16 +53,21 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -88,6 +95,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -96,6 +105,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -114,6 +124,7 @@ import com.yansui.writer.ui.resolve
 import com.yansui.writer.ui.reader.WebViewPreview
 import com.yansui.writer.webview.EditorSettings
 import com.yansui.writer.webview.EditorWebViewHost
+import com.yansui.writer.webview.LocalEditorHostHolder
 import com.yansui.writer.webview.rendererSettingsFor
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -150,6 +161,11 @@ fun EditorScreen(
     var previewUnavailable by remember { mutableStateOf(false) }
     var showImageDialog by rememberSaveable { mutableStateOf(false) }
     var showImagePathPicker by rememberSaveable { mutableStateOf(false) }
+    var showSearch by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var replaceQuery by rememberSaveable { mutableStateOf("") }
+    var searchCaseSensitive by rememberSaveable { mutableStateOf(false) }
+    var searchRegex by rememberSaveable { mutableStateOf(false) }
     var showEditorTour by rememberSaveable { mutableStateOf(false) }
     var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
     val tourAnchors = remember { mutableStateMapOf<TourTarget, Rect>() }
@@ -206,15 +222,24 @@ fun EditorScreen(
         AppThemeModePreference.Light -> uiState.userPreferences.readerLightTheme
         AppThemeModePreference.Dark -> uiState.userPreferences.readerDarkTheme
     }
-    val editorHost = remember(context, scope) {
-        EditorWebViewHost(
+    val editorHolder = LocalEditorHostHolder.current
+    val editorHost = remember(context, scope, editorHolder) {
+        editorHolder?.acquire(initialEditorTheme, viewModel) { text ->
+            viewModel.onTextChanged(text)
+        } ?: EditorWebViewHost(
             context = context,
             scope = scope,
             initialTheme = initialEditorTheme
         ) { text -> viewModel.onTextChanged(text) }
     }
-    DisposableEffect(editorHost) {
-        onDispose { editorHost.destroy() }
+    DisposableEffect(editorHost, editorHolder) {
+        onDispose {
+            if (editorHolder == null) {
+                editorHost.destroy()
+            } else {
+                editorHolder.release(editorHost, viewModel)
+            }
+        }
     }
 
     val localImageLauncher = rememberLauncherForActivityResult(
@@ -377,6 +402,23 @@ fun EditorScreen(
     LaunchedEffect(editorHost, editorSettings, uiState.isLoading) {
         if (!uiState.isLoading) editorHost.applySettings(editorSettings)
     }
+    LaunchedEffect(
+        editorHost,
+        showSearch,
+        searchQuery,
+        replaceQuery,
+        searchCaseSensitive,
+        searchRegex
+    ) {
+        if (showSearch) {
+            editorHost.setSearch(
+                query = searchQuery,
+                replace = replaceQuery,
+                caseSensitive = searchCaseSensitive,
+                regexp = searchRegex
+            )
+        }
+    }
 
     val editorColors = remember(uiState.previewTheme) {
         readerColorsFor(uiState.previewTheme)
@@ -468,6 +510,32 @@ fun EditorScreen(
                 // already includes the navigation bar; adding both is the gap this fixes.
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
         ) {
+            AnimatedVisibility(
+                visible = showSearch,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
+                EditorSearchBar(
+                    colors = editorColors,
+                    query = searchQuery,
+                    replacement = replaceQuery,
+                    caseSensitive = searchCaseSensitive,
+                    regexp = searchRegex,
+                    onQueryChange = { searchQuery = it },
+                    onReplacementChange = { replaceQuery = it },
+                    onCaseSensitiveChange = { searchCaseSensitive = it },
+                    onRegexpChange = { searchRegex = it },
+                    onPrevious = editorHost::searchPrevious,
+                    onNext = editorHost::searchNext,
+                    onReplace = editorHost::replaceNext,
+                    onReplaceAll = editorHost::replaceAll,
+                    onClose = {
+                        showSearch = false
+                        editorHost.clearSearch()
+                        keyboardController?.hide()
+                    }
+                )
+            }
             when {
                 uiState.isLoading -> {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -556,7 +624,7 @@ fun EditorScreen(
                                 onFormat = { action ->
                                     editorHost.applyFormat(action.name)
                                 },
-                                onSearch = editorHost::openSearch,
+                                onSearch = { showSearch = !showSearch },
                                 onImage = { showImageDialog = true },
                                 onUndo = editorHost::undo,
                                 onRedo = editorHost::redo,
@@ -846,6 +914,115 @@ enum class FormatAction {
     CodeBlock,
     Blockquote,
     Link
+}
+
+@Composable
+private fun EditorSearchBar(
+    colors: ViewerColors,
+    query: String,
+    replacement: String,
+    caseSensitive: Boolean,
+    regexp: Boolean,
+    onQueryChange: (String) -> Unit,
+    onReplacementChange: (String) -> Unit,
+    onCaseSensitiveChange: (Boolean) -> Unit,
+    onRegexpChange: (Boolean) -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onReplace: () -> Unit,
+    onReplaceAll: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = colors.content,
+        unfocusedTextColor = colors.content,
+        cursorColor = colors.content,
+        focusedBorderColor = colors.content.copy(alpha = 0.6f),
+        unfocusedBorderColor = colors.muted.copy(alpha = 0.5f),
+        focusedPlaceholderColor = colors.muted,
+        unfocusedPlaceholderColor = colors.muted
+    )
+
+    Surface(
+        modifier = modifier,
+        color = colors.tonalContainer,
+        contentColor = colors.content,
+        tonalElevation = 1.dp
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium,
+                    placeholder = { Text(stringResource(R.string.editor_search_hint)) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onNext() }),
+                    colors = fieldColors,
+                    modifier = Modifier.weight(1f).focusRequester(focusRequester)
+                )
+                IconButton(onClick = onPrevious) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowUp,
+                        contentDescription = stringResource(R.string.editor_search_previous)
+                    )
+                }
+                IconButton(onClick = onNext) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.editor_search_next)
+                    )
+                }
+                IconButton(onClick = onClose) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.editor_search_close)
+                    )
+                }
+            }
+            OutlinedTextField(
+                value = replacement,
+                onValueChange = onReplacementChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium,
+                placeholder = { Text(stringResource(R.string.editor_replace_hint)) },
+                colors = fieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                FilterChip(
+                    selected = caseSensitive,
+                    onClick = { onCaseSensitiveChange(!caseSensitive) },
+                    label = { Text("Aa") }
+                )
+                FilterChip(
+                    selected = regexp,
+                    onClick = { onRegexpChange(!regexp) },
+                    label = { Text(".*") }
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(onClick = onReplace) {
+                    Text(stringResource(R.string.editor_replace))
+                }
+                TextButton(onClick = onReplaceAll) {
+                    Text(stringResource(R.string.editor_replace_all))
+                }
+            }
+        }
+    }
 }
 
 @Composable

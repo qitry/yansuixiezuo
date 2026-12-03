@@ -33,7 +33,15 @@ import {
     undo
 } from "@codemirror/commands";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import { openSearchPanel, searchKeymap } from "@codemirror/search";
+import {
+    SearchQuery,
+    findNext,
+    findPrevious,
+    replaceAll as replaceAllMatches,
+    replaceNext as replaceNextMatch,
+    searchKeymap,
+    setSearchQuery
+} from "@codemirror/search";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { javascript } from "@codemirror/lang-javascript";
 import { python } from "@codemirror/lang-python";
@@ -691,8 +699,34 @@ window.__yansuiEditor = {
         });
         view.focus();
     },
-    openSearch() {
-        openSearchPanel(view);
+    setSearch(json) {
+        const payload = typeof json === "string" ? JSON.parse(json) : json;
+        setSearchQuery(view, new SearchQuery({
+            search: String(payload.query ?? ""),
+            caseSensitive: Boolean(payload.caseSensitive),
+            regexp: Boolean(payload.regexp),
+            replace: String(payload.replace ?? "")
+        }));
+        view.focus();
+    },
+    searchNext() {
+        findNext(view);
+        view.focus();
+    },
+    searchPrevious() {
+        findPrevious(view);
+        view.focus();
+    },
+    replaceNext() {
+        replaceNextMatch(view);
+        view.focus();
+    },
+    replaceAll() {
+        replaceAllMatches(view);
+        view.focus();
+    },
+    clearSearch() {
+        setSearchQuery(view, new SearchQuery({ search: "" }));
         view.focus();
     },
     undo() {

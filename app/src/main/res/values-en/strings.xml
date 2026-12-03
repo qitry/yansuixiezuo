@@ -136,6 +136,13 @@
     <string name="editor_image_pick_path">Choose by file path</string>
     <string name="editor_image_insert">Insert</string>
     <string name="editor_search_replace">Find and replace</string>
+    <string name="editor_search_hint">Find</string>
+    <string name="editor_replace_hint">Replace with</string>
+    <string name="editor_search_previous">Previous</string>
+    <string name="editor_search_next">Next</string>
+    <string name="editor_search_close">Close search</string>
+    <string name="editor_replace">Replace</string>
+    <string name="editor_replace_all">Replace all</string>
     <string name="editor_undo">Undo</string>
     <string name="editor_redo">Redo</string>
     <string name="folder_access_title">Allow access to image folder</string>

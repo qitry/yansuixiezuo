@@ -135,6 +135,13 @@
     <string name="editor_image_pick_path">从文件路径选择</string>
     <string name="editor_image_insert">插入</string>
     <string name="editor_search_replace">搜索替换</string>
+    <string name="editor_search_hint">查找</string>
+    <string name="editor_replace_hint">替换为</string>
+    <string name="editor_search_previous">上一个</string>
+    <string name="editor_search_next">下一个</string>
+    <string name="editor_search_close">关闭搜索</string>
+    <string name="editor_replace">替换</string>
+    <string name="editor_replace_all">全部替换</string>
     <string name="editor_undo">撤销</string>
     <string name="editor_redo">恢复</string>
     <string name="folder_access_title">允许访问图片文件夹</string>

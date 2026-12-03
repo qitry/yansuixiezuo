@@ -1,9 +1,12 @@
 package com.yansui.writer
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +27,7 @@ import com.yansui.writer.data.CustomFontSlot
 import com.yansui.writer.data.CrashLogStore
 import com.yansui.writer.data.CustomFontStore
 import com.yansui.writer.data.PreferencesRepository
+import com.yansui.writer.data.ReaderThemePreference
 import com.yansui.writer.data.UserPreferences
 import com.yansui.writer.file.DocumentSource
 import com.yansui.writer.file.ExternalFileCache
@@ -32,6 +36,8 @@ import com.yansui.writer.ui.MarkReaderApp
 import com.yansui.writer.ui.theme.AppTheme
 import com.yansui.writer.ui.theme.MarkReaderTheme
 import com.yansui.writer.ui.theme.resolveReadingFontFamily
+import com.yansui.writer.webview.EditorHostHolder
+import com.yansui.writer.webview.LocalEditorHostHolder
 import com.yansui.writer.webview.LocalReaderHostHolder
 import com.yansui.writer.webview.ReaderHostHolder
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +59,7 @@ class MainActivity : ComponentActivity() {
      * configuration change builds a new one, with the new resources.
      */
     private val readerHost by lazy { ReaderHostHolder(this, lifecycleScope) }
+    private val editorHostHolder by lazy { EditorHostHolder(this, lifecycleScope) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -69,7 +76,18 @@ class MainActivity : ComponentActivity() {
         // and there is no reason for someone opening the app to their file list to wait for it.
         // After a crash, skip it: the crash screen must be able to open even when the previous
         // failure happened while the WebView provider was warming up.
-        if (!freshCrash) readerHost.warmUp()
+        if (!freshCrash) {
+            readerHost.warmUp()
+            val night = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            Handler(Looper.getMainLooper()).postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    editorHostHolder.warmUp(
+                        if (night) ReaderThemePreference.Dark else ReaderThemePreference.Light
+                    )
+                }
+            }, EDITOR_WARM_UP_DELAY_MS)
+        }
 
         setContent {
             val preferences by PreferencesRepository
@@ -103,7 +121,10 @@ class MainActivity : ComponentActivity() {
                 },
                 readingFontFamily = readingFontFamily
             ) {
-                CompositionLocalProvider(LocalReaderHostHolder provides readerHost) {
+                CompositionLocalProvider(
+                    LocalReaderHostHolder provides readerHost,
+                    LocalEditorHostHolder provides editorHostHolder
+                ) {
                     MarkReaderApp(
                         externalUri = externalUri,
                         launchedExternally = launchedExternally,
@@ -127,6 +148,7 @@ class MainActivity : ComponentActivity() {
         ExternalFileCache.clear()
         // The WebView outlives its Activity if nobody says otherwise.
         readerHost.destroy()
+        editorHostHolder.destroy()
     }
 
     private fun handleIntent(intent: Intent?) {
@@ -206,6 +228,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+private const val EDITOR_WARM_UP_DELAY_MS = 700L
 
 private fun AppThemeModePreference.toAppTheme(): AppTheme = when (this) {
     AppThemeModePreference.System -> AppTheme.System

@@ -139,11 +139,35 @@ class EditorWebViewHost(
         }
     }
 
-    /** Opens CodeMirror's own find/replace panel; independent of the reader's search. */
-    fun openSearch() {
+    /** Applies the Compose search bar's query to CodeMirror's search state. */
+    fun setSearch(query: String, replace: String, caseSensitive: Boolean, regexp: Boolean) {
         scope.launch(Dispatchers.Main) {
             if (!awaitReady()) return@launch
-            webView.evaluateJavascript("window.__yansuiEditor.openSearch()", null)
+            call(
+                "setSearch",
+                JSONObject()
+                    .put("query", query)
+                    .put("replace", replace)
+                    .put("caseSensitive", caseSensitive)
+                    .put("regexp", regexp)
+            )
+        }
+    }
+
+    fun searchNext() = callSearch("searchNext")
+
+    fun searchPrevious() = callSearch("searchPrevious")
+
+    fun replaceNext() = callSearch("replaceNext")
+
+    fun replaceAll() = callSearch("replaceAll")
+
+    fun clearSearch() = callSearch("clearSearch")
+
+    private fun callSearch(method: String) {
+        scope.launch(Dispatchers.Main) {
+            if (!awaitReady()) return@launch
+            call(method)
         }
     }
 
