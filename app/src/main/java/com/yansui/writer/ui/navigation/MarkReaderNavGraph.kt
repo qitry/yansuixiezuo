@@ -18,6 +18,7 @@ import com.yansui.writer.ui.screens.PrivacyScreen
 import com.yansui.writer.ui.screens.SettingsScreen
 import com.yansui.writer.ui.screens.ViewerScreen
 
+@Suppress("LongMethod")
 fun NavGraphBuilder.markReaderNavGraph(
     navController: NavController,
     externalUri: String?,
