@@ -52,8 +52,8 @@ object EncryptedDocumentStore {
         val wrappedRecovery = wrap(dataKey, recoveryKey, recoveryNonce)
         val ciphertext = aes(Cipher.ENCRYPT_MODE, dataKey, dataNonce).doFinal(plain)
         return ByteBuffer.allocate(
-            MAGIC.size + SALT_BYTES * 2 + NONCE_BYTES * 3 +
-                WRAPPED_KEY_BYTES * 2 + ciphertext.size
+            MAGIC.size + SALT_BYTES + SALT_BYTES + NONCE_BYTES + NONCE_BYTES + NONCE_BYTES +
+                WRAPPED_KEY_BYTES + WRAPPED_KEY_BYTES + ciphertext.size
         ).apply {
             put(MAGIC)
             put(passwordSalt)

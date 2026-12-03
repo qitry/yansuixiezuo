@@ -138,6 +138,7 @@ class EditorViewModel(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun loadContent(
         password: String? = null,
         recoveryCode: String? = null,

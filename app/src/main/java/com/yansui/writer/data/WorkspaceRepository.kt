@@ -182,6 +182,7 @@ class WorkspaceRepository(context: Context) {
         runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
     }
 
+    @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
     private suspend fun scanPath(
         rootPath: String,
         preference: FileAccessPreference,

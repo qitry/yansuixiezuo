@@ -97,6 +97,7 @@ data class ViewerUiState(
     val rendererWebViewVersion: String? = null
 )
 
+@Suppress("TooManyFunctions")
 class ViewerViewModel(
     application: Application,
     private val initialUri: String?

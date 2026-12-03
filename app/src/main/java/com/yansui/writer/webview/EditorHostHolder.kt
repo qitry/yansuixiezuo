@@ -56,4 +56,5 @@ class EditorHostHolder(
         EditorWebViewHost(context, scope, theme) { text -> listener(text) }
 }
 
+@Suppress("CompositionLocal")
 val LocalEditorHostHolder = compositionLocalOf<EditorHostHolder?> { null }
