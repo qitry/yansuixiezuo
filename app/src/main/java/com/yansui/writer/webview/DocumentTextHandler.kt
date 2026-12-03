@@ -25,8 +25,13 @@ internal class DocumentTextHandler : WebViewAssetLoader.PathHandler {
     /** Stores [text] and returns the token the page should fetch. */
     fun put(text: String): String {
         val token = UUID.randomUUID().toString().replace("-", "")
-        documents.clear()
         documents[token] = text
+        // A reader, an editor preview and an export can each be in flight at once. Keep the
+        // newest few rather than clearing the map: clearing would 404 a fetch already underway.
+        if (documents.size > MAX_DOCUMENTS) {
+            val oldest = documents.keys.firstOrNull { it != token }
+            if (oldest != null) documents.remove(oldest)
+        }
         return token
     }
 
@@ -58,6 +63,7 @@ internal class DocumentTextHandler : WebViewAssetLoader.PathHandler {
     private companion object {
         const val HTTP_OK = 200
         const val HTTP_NOT_FOUND = 404
+        const val MAX_DOCUMENTS = 4
         val NO_STORE = mapOf("Cache-Control" to "no-store")
     }
 }
