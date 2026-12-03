@@ -100,6 +100,7 @@ export class MarkdownItEngine {
             md = extendMarkdownItWithFrontMatter(md);
             this.#addImageRenderer(md);
             this.#addFencedRenderer(md);
+            this.#addCodeBlockRenderer(md);
             this.#addMermaidRenderer(md);
             this.#addLinkValidator(md);
             this.#addNamedHeaders(md);
@@ -165,6 +166,26 @@ export class MarkdownItEngine {
             }
         };
     }
+    #addCodeBlockRenderer(md) {
+        const original = md.renderer.rules.code_block;
+        md.renderer.rules.code_block = (tokens, idx, options, env, self) => {
+            const token = tokens[idx];
+            const hljs = getHighlighter();
+            if (hljs) {
+                try {
+                    return `<pre><code class="hljs">${hljs.highlightAuto(token.content).value}</code></pre>\n`;
+                }
+                catch {
+                    // Fall through to markdown-it's escaped renderer.
+                }
+            }
+            if (original) {
+                return original(tokens, idx, options, env, self);
+            }
+            return self.renderToken(tokens, idx, options);
+        };
+    }
+
     #addFencedRenderer(md) {
         const original = md.renderer.rules.fenced;
         md.renderer.rules.fenced = (tokens, idx, options, env, self) => {
@@ -348,6 +369,16 @@ function getMarkdownOptions(md) {
                 }
                 catch {
                     // Unsupported/illegal language — fall through to the escaped body below.
+                }
+            }
+            if (hljs && !lang) {
+                try {
+                    // A fence without a language still deserves token colours. This is what
+                    // makes the editor preview match the editor's own code highlighting.
+                    return hljs.highlightAuto(str).value;
+                }
+                catch {
+                    // Fall through to escaped text.
                 }
             }
             return md().utils.escapeHtml(str);

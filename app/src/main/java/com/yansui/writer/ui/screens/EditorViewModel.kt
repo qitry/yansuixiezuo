@@ -10,6 +10,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.yansui.writer.R
 import com.yansui.writer.file.DocumentSource
+import com.yansui.writer.file.EncryptedDocumentException
+import com.yansui.writer.file.EncryptedDocumentStore
 import com.yansui.writer.file.FileTooLargeException
 import com.yansui.writer.file.DecodedText
 import com.yansui.writer.file.TextEncoding
@@ -80,7 +82,9 @@ data class EditorUiState(
     val encoding: TextEncoding? = null,
     val activeTab: EditorTab = EditorTab.Edit,
     val userPreferences: UserPreferences = UserPreferences(),
-    val errorMessage: UiMessage? = null
+    val errorMessage: UiMessage? = null,
+    val needsPassword: Boolean = false,
+    val passwordError: Boolean = false,
 )
 
 class EditorViewModel(
@@ -91,6 +95,9 @@ class EditorViewModel(
     private val repository = PreferencesRepository.getInstance(application)
     private val recentFilesRepository = RecentFilesRepository.getInstance(application)
     private var currentUri: String? = initialUri
+    private var documentPassword: String? = null
+    private var documentRecoveryCode: String? = null
+    private var encryptedDocument = false
     private var systemDarkTheme = false
     private val formats = FormatRegistry()
     private var format: DocumentFormat? = null
@@ -131,16 +138,23 @@ class EditorViewModel(
         }
     }
 
-    private fun loadContent() {
+    private fun loadContent(
+        password: String? = null,
+        recoveryCode: String? = null,
+    ) {
         viewModelScope.launch {
             val uri = Uri.parse(initialUri)
             val fileName = resolveFileName(uri)
                 ?: getApplication<Application>().getString(R.string.untitled)
             var tooLarge = false
+            var encrypted = false
             val decoded = try {
-                readDocument(uri)
+                readDocument(uri, password, recoveryCode)
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: EncryptedDocumentException) {
+                encrypted = true
+                null
             } catch (_: FileTooLargeException) {
                 tooLarge = true
                 null
@@ -153,11 +167,24 @@ class EditorViewModel(
             } catch (_: IllegalArgumentException) {
                 null
             }
+            if (encrypted) {
+                _uiState.value = _uiState.value.withFormatFor(fileName).copy(
+                    isLoading = false,
+                    fileName = fileName,
+                    text = "",
+                    needsPassword = true,
+                    passwordError = password != null || recoveryCode != null,
+                    errorMessage = null
+                )
+                return@launch
+            }
             _uiState.value = _uiState.value.withFormatFor(fileName).copy(
                 isLoading = false,
                 fileName = fileName,
                 text = decoded?.text ?: "",
                 encoding = decoded?.encoding,
+                needsPassword = false,
+                passwordError = false,
                 errorMessage = when {
                     tooLarge -> UiMessage(R.string.editor_error_file_too_large)
                     decoded == null -> UiMessage(R.string.editor_error_read_failed)
@@ -168,6 +195,21 @@ class EditorViewModel(
                 recentFilesRepository.recordOpen(uri.toString(), fileName)
             }
         }
+    }
+
+    fun unlock(password: String, useRecoveryCode: Boolean) {
+        loadContent(
+            password = password.takeUnless { useRecoveryCode },
+            recoveryCode = password.takeIf { useRecoveryCode }
+        )
+    }
+
+    fun dismissPasswordPrompt() {
+        _uiState.value = _uiState.value.copy(
+            needsPassword = false,
+            passwordError = false,
+            errorMessage = UiMessage(R.string.viewer_encrypted_locked)
+        )
     }
 
     fun onTextChanged(text: String) {
@@ -204,13 +246,18 @@ class EditorViewModel(
             _uiState.value = _uiState.value.copy(saveResult = SaveResult.UnknownEncoding)
             return
         }
+        val bytes = bytesForWrite(TextCodec.encode(content, encoding))
+        if (bytes == null) {
+            _uiState.value = _uiState.value.copy(saveResult = SaveResult.NoPermission)
+            return
+        }
         _uiState.value = _uiState.value.copy(isSaving = true, saveResult = null)
         viewModelScope.launch {
             val written = DocumentSource.write(
                 getApplication(),
                 getApplication<Application>().contentResolver,
                 uri,
-                TextCodec.encode(content, encoding),
+                bytes,
                 _uiState.value.userPreferences.fileAccessPreference
             )
             _uiState.value = if (written) {
@@ -228,15 +275,20 @@ class EditorViewModel(
 
     fun onSaveAs(newUri: Uri) {
         val content = _uiState.value.text
-        _uiState.value = _uiState.value.copy(isSaving = true, saveResult = null)
         val encoding = _uiState.value.encoding ?: TextEncoding.Utf8
+        val bytes = bytesForWrite(TextCodec.encode(content, encoding))
+        if (bytes == null) {
+            _uiState.value = _uiState.value.copy(saveResult = SaveResult.NoPermission)
+            return
+        }
+        _uiState.value = _uiState.value.copy(isSaving = true, saveResult = null)
         viewModelScope.launch {
             try {
                 val written = DocumentSource.write(
                     getApplication(),
                     getApplication<Application>().contentResolver,
                     newUri,
-                    TextCodec.encode(content, encoding),
+                    bytes,
                     _uiState.value.userPreferences.fileAccessPreference
                 )
                 if (!written) {
@@ -358,14 +410,39 @@ class EditorViewModel(
         return@withContext uri.lastPathSegment
     }
 
-    private suspend fun readDocument(uri: Uri): DecodedText? {
+    private fun bytesForWrite(plain: ByteArray): ByteArray? {
+        if (!encryptedDocument) return plain
+        val password = documentPassword ?: documentRecoveryCode ?: return null
+        val recovery = _uiState.value.userPreferences.recoveryCode
+            ?: documentRecoveryCode
+            ?: return null
+        return runCatching {
+            EncryptedDocumentStore.encrypt(plain, password, recovery)
+        }.getOrNull()
+    }
+
+    private suspend fun readDocument(
+        uri: Uri,
+        password: String?,
+        recoveryCode: String?,
+    ): DecodedText? {
         val bytes = DocumentSource.read(
             getApplication(),
             getApplication<Application>().contentResolver,
             uri,
             _uiState.value.userPreferences.fileAccessPreference
-        )
-            ?: return null
+        ) ?: return null
+        if (EncryptedDocumentStore.isEncrypted(bytes)) {
+            val plain = EncryptedDocumentStore.decrypt(bytes, password, recoveryCode)
+                ?: throw EncryptedDocumentException()
+            encryptedDocument = true
+            documentPassword = password
+            documentRecoveryCode = recoveryCode
+            return withContext(Dispatchers.Default) { TextCodec.decode(plain) }
+        }
+        encryptedDocument = false
+        documentPassword = null
+        documentRecoveryCode = null
         return withContext(Dispatchers.Default) { TextCodec.decode(bytes) }
     }
 

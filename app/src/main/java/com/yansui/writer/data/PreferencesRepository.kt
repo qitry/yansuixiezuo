@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -37,6 +38,8 @@ class PreferencesRepository private constructor(private val context: Context) {
         val HOME_TOUR_COMPLETED = booleanPreferencesKey("home_tour_completed")
         val EDITOR_TOUR_COMPLETED = booleanPreferencesKey("editor_tour_completed")
         val FILE_ACCESS_PREFERENCE = stringPreferencesKey("file_access_preference")
+        val RECOVERY_CODE = stringPreferencesKey("recovery_code")
+        val PINNED_WORKSPACE_FILES = stringSetPreferencesKey("pinned_workspace_files")
         val DEMO_DOCUMENT_URI = stringPreferencesKey("demo_document_uri")
         val FONT_SIZE = floatPreferencesKey("font_size")
         val LINE_HEIGHT = floatPreferencesKey("line_height")
@@ -109,6 +112,8 @@ class PreferencesRepository private constructor(private val context: Context) {
                 fileAccessPreference = prefs[Keys.FILE_ACCESS_PREFERENCE]
                     ?.let { name -> runCatching { FileAccessPreference.valueOf(name) }.getOrNull() }
                     ?: FileAccessPreference.System,
+                recoveryCode = prefs[Keys.RECOVERY_CODE],
+                pinnedWorkspaceFiles = prefs[Keys.PINNED_WORKSPACE_FILES].orEmpty(),
                 demoDocumentUri = prefs[Keys.DEMO_DOCUMENT_URI],
                 fontSizeSp = fontSize,
                 lineHeight = lineHeight,
@@ -196,6 +201,20 @@ class PreferencesRepository private constructor(private val context: Context) {
 
     suspend fun setFileAccessPreference(preference: FileAccessPreference) {
         context.dataStore.edit { it[Keys.FILE_ACCESS_PREFERENCE] = preference.name }
+    }
+
+    suspend fun setRecoveryCode(code: String?) {
+        context.dataStore.edit {
+            if (code.isNullOrBlank()) {
+                it.remove(Keys.RECOVERY_CODE)
+            } else {
+                it[Keys.RECOVERY_CODE] = code
+            }
+        }
+    }
+
+    suspend fun setPinnedWorkspaceFiles(uris: Set<String>) {
+        context.dataStore.edit { it[Keys.PINNED_WORKSPACE_FILES] = uris }
     }
 
     suspend fun setDemoDocumentUri(uri: String?) {

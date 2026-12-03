@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -71,6 +72,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -169,71 +171,133 @@ private fun ReaderPreviewCard(
         TextAlignmentPreference.Justified -> TextAlign.Justify
     }
 
+    val readingFontLabel = stringResource(preferences.readingFont.displayLabel())
+    val codeFontLabel = stringResource(preferences.codeFont.displayLabel())
+
     Surface(
         shape = RoundedCornerShape(GroupOuterRadius),
-        color = surfaceColor,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(20.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.settings_preview),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = mutedColor,
-                    modifier = Modifier.weight(1f)
-                )
-                IconButton(
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_preview),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = stringResource(
+                            R.string.settings_preview_meta,
+                            fontSizeSp.toInt(),
+                            String.format(Locale.US, "%.1f", lineHeight)
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Surface(
                     onClick = {
                         haptics.performHapticFeedback(
                             if (previewDark) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
                         )
                         previewDark = !previewDark
-                    }
+                    },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
-                    Icon(
-                        imageVector = if (previewDark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
-                        contentDescription = stringResource(R.string.settings_preview_toggle),
-                        tint = mutedColor
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (previewDark) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
+                            contentDescription = stringResource(R.string.settings_preview_toggle),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = stringResource(
+                                if (previewDark) R.string.reader_theme_dark else R.string.reader_theme_light
+                            ),
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 }
             }
-            Text(
-                text = stringResource(R.string.settings_preview_heading),
-                fontFamily = readingFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = (fontSizeSp * 1.2f).sp,
-                lineHeight = (fontSizeSp * 1.2f * lineHeight).sp,
-                color = contentColor
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.settings_preview_body),
-                fontFamily = readingFamily,
-                fontSize = fontSizeSp.sp,
-                lineHeight = (fontSizeSp * lineHeight).sp,
-                textAlign = textAlign,
-                color = contentColor,
-                modifier = Modifier.fillMaxWidth()
-            )
+
             Spacer(modifier = Modifier.height(12.dp))
             Surface(
-                color = tonalColor,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(18.dp),
+                color = surfaceColor,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = stringResource(R.string.settings_preview_code),
-                    fontFamily = codeFamily,
-                    fontSize = (fontSizeSp * 0.85f).sp,
-                    lineHeight = (fontSizeSp * 0.85f * lineHeight).sp,
-                    color = contentColor,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = stringResource(R.string.settings_preview_body_label),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = mutedColor
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_preview_heading),
+                        fontFamily = readingFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = (fontSizeSp * 1.3f).sp,
+                        lineHeight = (fontSizeSp * 1.3f * lineHeight).sp,
+                        color = contentColor
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_preview_body),
+                        fontFamily = readingFamily,
+                        fontSize = fontSizeSp.sp,
+                        lineHeight = (fontSizeSp * lineHeight).sp,
+                        textAlign = textAlign,
+                        color = contentColor,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        color = tonalColor,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_preview_code),
+                            fontFamily = codeFamily,
+                            fontSize = (fontSizeSp * 0.85f).sp,
+                            lineHeight = (fontSizeSp * 0.85f * lineHeight).sp,
+                            color = contentColor,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.settings_preview_fonts,
+                                readingFontLabel,
+                                codeFontLabel
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = mutedColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }
@@ -249,6 +313,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     onOpenAcknowledgements: () -> Unit = {},
     onOpenPermissions: () -> Unit = {},
+    onOpenPrivacy: () -> Unit = {},
     onOpenCrashLog: () -> Unit = {},
     viewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.factory(
@@ -321,9 +386,10 @@ fun SettingsScreen(
                 .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // ── Appearance ─────────────────────────────────────────────
+            // ── Reading and interface ──────────────────────────────────
             Column {
-                SectionHeader(stringResource(R.string.settings_section_appearance))
+                SectionHeader(stringResource(R.string.settings_section_reader))
+
                 SegmentedGroup {
                     ControlSettingsRow(
                         position = SegmentPosition.Single,
@@ -337,18 +403,14 @@ fun SettingsScreen(
                         )
                     }
                 }
-            }
 
-            // ── Reader ────────────────────────────────────────────────
-            Column {
-                SectionHeader(stringResource(R.string.settings_section_reader))
-
+                Spacer(modifier = Modifier.height(10.dp))
                 ReaderPreviewCard(
                     preferences = preferences,
                     fontSizeSp = fontSizeDraft,
                     lineHeight = lineHeightDraft
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 // The picker rows take a plain label lambda, so every option's string is
                 // resolved here rather than inside the row.
@@ -391,7 +453,7 @@ fun SettingsScreen(
                         onSelect = viewModel::setReaderLightTheme
                     )
                     PickerSettingsRow(
-                        position = SegmentPosition.Middle,
+                        position = SegmentPosition.Last,
                         icon = Icons.Rounded.DarkMode,
                         title = stringResource(R.string.settings_reader_dark_theme),
                         subtitle = stringResource(R.string.settings_reader_dark_theme_subtitle),
@@ -401,8 +463,12 @@ fun SettingsScreen(
                         selectedDescription = selectedDescription,
                         onSelect = viewModel::setReaderDarkTheme
                     )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                SegmentedGroup {
                     PickerSettingsRow(
-                        position = SegmentPosition.Middle,
+                        position = SegmentPosition.First,
                         icon = Icons.Rounded.TextFields,
                         title = stringResource(R.string.settings_reading_font),
                         subtitle = stringResource(R.string.settings_reading_font_subtitle),
@@ -433,7 +499,7 @@ fun SettingsScreen(
                         onSelect = viewModel::setCodeFont
                     )
                     CustomFontRow(
-                        position = SegmentPosition.Middle,
+                        position = SegmentPosition.Last,
                         icon = Icons.Rounded.UploadFile,
                         title = stringResource(R.string.settings_custom_font_code),
                         fontName = preferences.customCodeFontName,
@@ -441,8 +507,12 @@ fun SettingsScreen(
                         onPick = { codeFontPicker.launch(FONT_MIME_TYPES) },
                         onClear = { viewModel.clearCustomFont(CustomFontSlot.Code) }
                     )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                SegmentedGroup {
                     SliderSettingsRow(
-                        position = SegmentPosition.Middle,
+                        position = SegmentPosition.First,
                         icon = Icons.Rounded.FormatSize,
                         title = stringResource(R.string.settings_font_size),
                         valueLabel = stringResource(
@@ -547,6 +617,13 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.settings_network_images_subtitle),
                         checked = preferences.allowNetworkImages,
                         onCheckedChange = viewModel::setAllowNetworkImages
+                    )
+                    ActionRow(
+                        position = SegmentPosition.Middle,
+                        title = stringResource(R.string.settings_privacy),
+                        subtitle = stringResource(R.string.settings_privacy_subtitle),
+                        icon = Icons.Rounded.Security,
+                        onClick = onOpenPrivacy
                     )
                     ActionRow(
                         position = SegmentPosition.Last,

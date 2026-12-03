@@ -34,6 +34,7 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
         treeUri: Uri,
         allowNetworkImages: Boolean,
         fileAccessPreference: FileAccessPreference,
+        recoveryCode: String,
         onComplete: (String) -> Unit,
     ) {
         if (_state.value.isSaving) return
@@ -49,6 +50,7 @@ class OnboardingViewModel(application: Application) : AndroidViewModel(applicati
             repository.setWorkspaceTreeUri(treeUri.toString())
             repository.setFileAccessPreference(fileAccessPreference)
             repository.setAllowNetworkImages(allowNetworkImages)
+            repository.setRecoveryCode(recoveryCode)
             repository.setOnboardingCompleted(true)
             repository.setHomeTourCompleted(false)
             repository.setEditorTourCompleted(false)

@@ -712,6 +712,14 @@ fun EditorScreen(
         )
     }
 
+    if (uiState.needsPassword) {
+        UnlockDocumentDialog(
+            wrongSecret = uiState.passwordError,
+            onDismiss = viewModel::dismissPasswordPrompt,
+            onUnlock = viewModel::unlock
+        )
+    }
+
     if (showImagePathPicker) {
         PathPickerDialog(
             mode = PathPickerMode.Image,

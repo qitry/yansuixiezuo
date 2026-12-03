@@ -7,7 +7,11 @@ import android.provider.DocumentsContract
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,11 +23,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,9 +37,16 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -48,6 +61,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,6 +85,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -91,7 +107,7 @@ import com.yansui.writer.ui.expressive.segmentPositionFor
 import com.yansui.writer.ui.expressive.segmentShape
 import kotlinx.coroutines.flow.collectLatest
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     onOpenSettings: () -> Unit,
@@ -121,6 +137,16 @@ fun HomeScreen(
     )
 
     var showNewFileDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedFiles by remember { mutableStateOf(setOf<String>()) }
+    var manageFile by remember { mutableStateOf<WorkspaceFile?>(null) }
+    var renameTarget by remember { mutableStateOf<WorkspaceFile?>(null) }
+    var deleteUris by remember { mutableStateOf<List<String>?>(null) }
+    var encryptionTargets by remember { mutableStateOf<List<String>?>(null) }
+    var decryptMode by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val toggleSelection: (String) -> Unit = { uri ->
+        selectedFiles = if (uri in selectedFiles) selectedFiles - uri else selectedFiles + uri
+    }
 
     val createFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -160,6 +186,23 @@ fun HomeScreen(
         }
     }
 
+    LaunchedEffect(Unit) {
+        viewModel.message.collectLatest { messageRes ->
+            snackbarHostState.showSnackbar(context.getString(messageRes))
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.shareRequests.collectLatest { request ->
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, request.name)
+                putExtra(Intent.EXTRA_TEXT, request.text)
+            }
+            context.startActivity(Intent.createChooser(send, request.name))
+        }
+    }
+
     val recentFiles by viewModel.recentFiles.collectAsStateWithLifecycle()
     val workspaceState by viewModel.workspace.collectAsStateWithLifecycle()
     val preferences by viewModel.preferences.collectAsStateWithLifecycle()
@@ -188,6 +231,24 @@ fun HomeScreen(
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (selectedFiles.isNotEmpty()) {
+                SelectionActionBar(
+                    count = selectedFiles.size,
+                    onPin = {
+                        selectedFiles.forEach(viewModel::togglePinned)
+                        selectedFiles = emptySet()
+                    },
+                    onEncrypt = {
+                        encryptionTargets = selectedFiles.toList()
+                        decryptMode = false
+                    },
+                    onDelete = { deleteUris = selectedFiles.toList() },
+                    onClear = { selectedFiles = emptySet() }
+                )
+            }
+        },
         topBar = {
             CollapsingLargeTopBar(
                 title = stringResource(R.string.app_name),
@@ -301,14 +362,29 @@ fun HomeScreen(
                                 HomeEmptyHint(stringResource(R.string.workspace_empty_files))
                             }
                         } else {
+                            val pinned = preferences.pinnedWorkspaceFiles
+                            val files = workspace.snapshot.files.sortedWith(
+                                compareByDescending<WorkspaceFile> { it.uri in pinned }
+                                    .thenBy { it.relativePath.lowercase() }
+                            )
                             itemsIndexed(
-                                items = workspace.snapshot.files,
+                                items = files,
                                 key = { _, file -> "workspace:${file.uri}" }
                             ) { index, file ->
                                 WorkspaceFileRow(
                                     file = file,
-                                    position = segmentPositionFor(index, workspace.snapshot.files.size),
-                                    onClick = { viewModel.onRecentFileClicked(file.uri) },
+                                    position = segmentPositionFor(index, files.size),
+                                    selected = file.uri in selectedFiles,
+                                    pinned = file.uri in pinned,
+                                    onClick = {
+                                        if (selectedFiles.isEmpty()) {
+                                            viewModel.onRecentFileClicked(file.uri)
+                                        } else {
+                                            toggleSelection(file.uri)
+                                        }
+                                    },
+                                    onLongClick = { toggleSelection(file.uri) },
+                                    onManage = { manageFile = file },
                                     modifier = Modifier.padding(bottom = 2.dp)
                                 )
                             }
@@ -381,6 +457,86 @@ fun HomeScreen(
                     }
                     createFileLauncher.launch(intent)
                 }
+            }
+        )
+    }
+
+    manageFile?.let { file ->
+        ManageFileDialog(
+            file = file,
+            pinned = file.uri in preferences.pinnedWorkspaceFiles,
+            onPin = {
+                viewModel.togglePinned(file.uri)
+                manageFile = null
+            },
+            onRename = {
+                renameTarget = file
+                manageFile = null
+            },
+            onEncrypt = {
+                encryptionTargets = listOf(file.uri)
+                decryptMode = false
+                manageFile = null
+            },
+            onDecrypt = {
+                encryptionTargets = listOf(file.uri)
+                decryptMode = true
+                manageFile = null
+            },
+            onShare = {
+                viewModel.shareFile(file.uri, file.displayName)
+                manageFile = null
+            },
+            onDelete = {
+                deleteUris = listOf(file.uri)
+                manageFile = null
+            },
+            onDismiss = { manageFile = null }
+        )
+    }
+
+    renameTarget?.let { target ->
+        RenameFileDialog(
+            initialName = target.displayName,
+            onDismiss = { renameTarget = null },
+            onRename = { newName ->
+                viewModel.renameFile(target.uri, newName)
+                renameTarget = null
+            }
+        )
+    }
+
+    deleteUris?.let { uris ->
+        val displayName = (workspaceState as? WorkspaceUiState.Ready)
+            ?.snapshot?.files?.firstOrNull { it.uri == uris.firstOrNull() }
+            ?.displayName
+        DeleteFilesDialog(
+            count = uris.size,
+            displayName = displayName,
+            onDismiss = { deleteUris = null },
+            onDelete = {
+                uris.forEach(viewModel::deleteFile)
+                selectedFiles = emptySet()
+                deleteUris = null
+            }
+        )
+    }
+
+    encryptionTargets?.let { uris ->
+        WorkspacePasswordDialog(
+            decryptMode = decryptMode,
+            count = uris.size,
+            onDismiss = { encryptionTargets = null },
+            onConfirm = { password ->
+                uris.forEach { uri ->
+                    if (decryptMode) {
+                        viewModel.decryptFile(uri, password)
+                    } else {
+                        viewModel.encryptFile(uri, password)
+                    }
+                }
+                selectedFiles = emptySet()
+                encryptionTargets = null
             }
         )
     }
@@ -589,22 +745,32 @@ private fun WorkspaceEmptyCard(onOpenSettings: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun WorkspaceFileRow(
     file: WorkspaceFile,
     position: SegmentPosition,
+    selected: Boolean,
+    pinned: Boolean,
     onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onManage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        onClick = onClick,
         shape = segmentShape(position),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = modifier.fillMaxWidth()
+        color = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)
         ) {
             Surface(
                 color = MaterialTheme.colorScheme.secondaryContainer,
@@ -621,13 +787,25 @@ private fun WorkspaceFileRow(
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = file.displayName,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = file.displayName,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (pinned) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(
+                            imageVector = Icons.Rounded.Star,
+                            contentDescription = stringResource(R.string.workspace_pin),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(3.dp))
                 Text(
                     text = file.relativePath,
@@ -635,6 +813,13 @@ private fun WorkspaceFileRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            IconButton(onClick = onManage) {
+                Icon(
+                    imageVector = Icons.Rounded.MoreVert,
+                    contentDescription = stringResource(R.string.workspace_manage),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -719,6 +904,312 @@ private fun NewFileDialog(
                 }
             }) {
                 Text(stringResource(R.string.new_file_create))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun SelectionActionBar(
+    count: Int,
+    onPin: () -> Unit,
+    onEncrypt: () -> Unit,
+    onDelete: () -> Unit,
+    onClear: () -> Unit,
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.workspace_selected_count, count),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+            TextButton(onClick = onClear) {
+                Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.workspace_clear_selection))
+            }
+            TextButton(onClick = onPin) {
+                Icon(Icons.Rounded.Star, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.workspace_pin_selected))
+            }
+            TextButton(onClick = onEncrypt) {
+                Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.workspace_encrypt_selected))
+            }
+            TextButton(onClick = onDelete) {
+                Icon(
+                    Icons.Rounded.DeleteOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(stringResource(R.string.workspace_delete_selected))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManageFileDialog(
+    file: WorkspaceFile,
+    pinned: Boolean,
+    onPin: () -> Unit,
+    onRename: () -> Unit,
+    onEncrypt: () -> Unit,
+    onDecrypt: () -> Unit,
+    onShare: () -> Unit,
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(file.displayName, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        text = {
+            Column {
+                ManageActionRow(
+                    icon = Icons.Rounded.Star,
+                    label = stringResource(if (pinned) R.string.workspace_unpin else R.string.workspace_pin),
+                    onClick = onPin
+                )
+                ManageActionRow(Icons.Rounded.Edit, R.string.workspace_rename, onRename)
+                ManageActionRow(Icons.Rounded.Lock, R.string.workspace_encrypt, onEncrypt)
+                ManageActionRow(Icons.Rounded.LockOpen, R.string.workspace_decrypt, onDecrypt)
+                ManageActionRow(Icons.Rounded.Share, R.string.workspace_export_share, onShare)
+                ManageActionRow(
+                    icon = Icons.Rounded.DeleteOutline,
+                    label = stringResource(R.string.workspace_delete),
+                    onClick = onDelete,
+                    destructive = true
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun ManageActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    @StringRes label: Int,
+    onClick: () -> Unit,
+    destructive: Boolean = false,
+) {
+    TextButton(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (destructive) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = stringResource(label),
+                color = if (destructive) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun RenameFileDialog(
+    initialName: String,
+    onDismiss: () -> Unit,
+    onRename: (String) -> Unit,
+) {
+    var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val invalid = stringResource(R.string.new_file_name_invalid)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.workspace_rename_title)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it
+                        error = null
+                    },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.workspace_rename_hint)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val trimmed = name.trim()
+                if (trimmed.isBlank() || trimmed.contains('/') || trimmed.contains('\\')) {
+                    error = invalid
+                } else {
+                    onRename(trimmed)
+                }
+            }) {
+                Text(stringResource(R.string.workspace_rename))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun DeleteFilesDialog(
+    count: Int,
+    displayName: String?,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.workspace_delete_title)) },
+        text = {
+            Text(
+                if (count == 1 && displayName != null) {
+                    stringResource(R.string.workspace_delete_message, displayName)
+                } else {
+                    stringResource(R.string.workspace_delete_selected_message, count)
+                }
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onDelete) {
+                Text(
+                    text = stringResource(R.string.workspace_delete),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun WorkspacePasswordDialog(
+    decryptMode: Boolean,
+    count: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var password by rememberSaveable { mutableStateOf("") }
+    var confirmation by rememberSaveable { mutableStateOf("") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val mismatch = stringResource(R.string.workspace_password_mismatch)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                stringResource(
+                    if (decryptMode) R.string.workspace_decrypt_title else R.string.workspace_encrypt_title
+                )
+            )
+        },
+        text = {
+            Column {
+                if (count > 1) {
+                    Text(
+                        text = stringResource(R.string.workspace_selected_count, count),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        error = null
+                    },
+                    singleLine = true,
+                    label = { Text(stringResource(R.string.workspace_password)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (!decryptMode) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedTextField(
+                        value = confirmation,
+                        onValueChange = {
+                            confirmation = it
+                            error = null
+                        },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.workspace_password_confirm)) },
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                error?.let {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                if (password.isBlank()) return@TextButton
+                if (!decryptMode && password != confirmation) {
+                    error = mismatch
+                } else {
+                    onConfirm(password)
+                }
+            }) {
+                Text(
+                    stringResource(
+                        if (decryptMode) R.string.workspace_decrypt_action else R.string.workspace_encrypt_action
+                    )
+                )
             }
         },
         dismissButton = {

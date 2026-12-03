@@ -81,6 +81,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { repository.setFileAccessPreference(preference) }
     }
 
+    fun setRecoveryCode(code: String) {
+        viewModelScope.launch { repository.setRecoveryCode(code) }
+    }
+
     fun clearWorkspace() {
         viewModelScope.launch { repository.setWorkspaceTreeUri(null) }
     }

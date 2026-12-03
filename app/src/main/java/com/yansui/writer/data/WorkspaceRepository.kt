@@ -4,8 +4,10 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.yansui.writer.file.DocumentSource
 import com.yansui.writer.file.DocumentType
 import com.yansui.writer.file.DocumentTypeResolver
+import com.yansui.writer.file.EncryptedDocumentStore
 import com.yansui.writer.file.FileAccessManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -122,6 +124,64 @@ class WorkspaceRepository(context: Context) {
     }
 
     @Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
+    suspend fun readBytes(
+        uriString: String,
+        preference: FileAccessPreference,
+    ): ByteArray? = withContext(Dispatchers.IO) {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return@withContext null
+        DocumentSource.read(appContext, resolver, uri, preference)
+    }
+
+    suspend fun writeBytes(
+        uriString: String,
+        bytes: ByteArray,
+        preference: FileAccessPreference,
+    ): Boolean = withContext(Dispatchers.IO) {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return@withContext false
+        DocumentSource.write(appContext, resolver, uri, bytes, preference)
+    }
+
+    suspend fun isEncrypted(
+        uriString: String,
+        preference: FileAccessPreference,
+    ): Boolean = readBytes(uriString, preference)
+        ?.let(EncryptedDocumentStore::isEncrypted) == true
+
+    /** Returns the new URI when the provider renames the document. */
+    suspend fun rename(
+        uriString: String,
+        newName: String,
+        preference: FileAccessPreference,
+    ): String? = withContext(Dispatchers.IO) {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return@withContext null
+        if (uri.scheme == "file") {
+            val old = File(uri.path.orEmpty())
+            val new = File(old.parentFile, newName)
+            if (FileAccessManager.rename(appContext, old.absolutePath, new.absolutePath, preference)) {
+                return@withContext Uri.fromFile(new).toString()
+            }
+            return@withContext null
+        }
+        runCatching {
+            DocumentsContract.renameDocument(resolver, uri, newName)?.toString()
+        }.getOrNull()
+    }
+
+    suspend fun delete(
+        uriString: String,
+        preference: FileAccessPreference,
+    ): Boolean = withContext(Dispatchers.IO) {
+        val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return@withContext false
+        if (uri.scheme == "file") {
+            return@withContext FileAccessManager.delete(
+                appContext,
+                uri.path.orEmpty(),
+                preference
+            )
+        }
+        runCatching { DocumentsContract.deleteDocument(resolver, uri) }.getOrDefault(false)
+    }
+
     private suspend fun scanPath(
         rootPath: String,
         preference: FileAccessPreference,

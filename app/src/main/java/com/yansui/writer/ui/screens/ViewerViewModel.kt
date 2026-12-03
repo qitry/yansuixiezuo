@@ -27,6 +27,8 @@ import com.yansui.writer.webview.HeadingItem
 import com.yansui.writer.webview.PageCommand
 import com.yansui.writer.R
 import com.yansui.writer.file.DocumentSource
+import com.yansui.writer.file.EncryptedDocumentException
+import com.yansui.writer.file.EncryptedDocumentStore
 import com.yansui.writer.file.FileTooLargeException
 import com.yansui.writer.file.MAX_FILE_MIB
 import com.yansui.writer.file.TextCodec
@@ -61,6 +63,8 @@ data class ViewerUiState(
     val warningMessage: UiMessage? = null,
     val isEmptyFile: Boolean = false,
     val needsPermission: Boolean = false,
+    val needsPassword: Boolean = false,
+    val passwordError: Boolean = false,
     val viewMode: ViewMode = ViewMode.Rendered,
     /** The outline, as the page rendered it. Empty on every surface but the page. */
     val headings: List<HeadingItem> = emptyList(),
@@ -152,7 +156,12 @@ class ViewerViewModel(
         }
     }
 
-    fun loadUri(uriString: String, forceReload: Boolean = false) {
+    fun loadUri(
+        uriString: String,
+        forceReload: Boolean = false,
+        password: String? = null,
+        recoveryCode: String? = null,
+    ) {
         if (!forceReload && currentUri == uriString && _uiState.value.rawText.isNotEmpty()) {
             return
         }
@@ -171,7 +180,11 @@ class ViewerViewModel(
 
             // Four outcomes, each its own function below, and each of them terminal: a failure,
             // an empty file, a document no format will render, and a document that renders.
-            val read = readDocument(uri)
+            val read = readDocument(uri, password, recoveryCode)
+            if (read.error is EncryptedDocumentException) {
+                showPasswordPrompt(fileName, wrongPassword = password != null || recoveryCode != null)
+                return@launch
+            }
             val text = read.text
             if (text == null) {
                 showReadFailure(fileName, read.error)
@@ -218,6 +231,8 @@ class ViewerViewModel(
             warningMessage = null,
             isEmptyFile = false,
             needsPermission = false,
+            needsPassword = false,
+            passwordError = false,
             rawText = "",
             rendered = null,
             headings = emptyList(),
@@ -241,11 +256,17 @@ class ViewerViewModel(
      * Reads the document, keeping the failure rather than naming it away: which one it was
      * decides the message, and whether the screen offers to re-grant permission.
      */
-    private suspend fun readDocument(uri: Uri): DocumentRead = try {
-        DocumentRead(readTextFromUri(uri), null)
+    private suspend fun readDocument(
+        uri: Uri,
+        password: String?,
+        recoveryCode: String?,
+    ): DocumentRead = try {
+        DocumentRead(readTextFromUri(uri, password, recoveryCode), null)
     } catch (ex: CancellationException) {
         throw ex
     } catch (ex: FileTooLargeException) {
+        DocumentRead(null, ex)
+    } catch (ex: EncryptedDocumentException) {
         DocumentRead(null, ex)
     } catch (ex: SecurityException) {
         DocumentRead(null, ex)
@@ -662,16 +683,61 @@ class ViewerViewModel(
         }
     }
 
-    private suspend fun readTextFromUri(uri: Uri): String? {
+    private suspend fun readTextFromUri(
+        uri: Uri,
+        password: String?,
+        recoveryCode: String?,
+    ): String? {
         val bytes = DocumentSource.read(
             getApplication(),
             getApplication<Application>().contentResolver,
             uri,
             _uiState.value.userPreferences.fileAccessPreference
         ) ?: return null
+        val plain = if (EncryptedDocumentStore.isEncrypted(bytes)) {
+            EncryptedDocumentStore.decrypt(bytes, password, recoveryCode)
+                ?: throw EncryptedDocumentException()
+        } else {
+            bytes
+        }
         // The viewer never writes, so it wants the text and not the encoding that came with it.
         // Off the main thread regardless: this decodes up to MAX_FILE_BYTES.
-        return withContext(Dispatchers.Default) { TextCodec.decode(bytes).text }
+        return withContext(Dispatchers.Default) { TextCodec.decode(plain).text }
+    }
+
+    private fun showPasswordPrompt(fileName: String, wrongPassword: Boolean) {
+        loadingJob?.cancel()
+        _uiState.value = _uiState.value.copy(
+            isLoading = false,
+            isLoadingVisible = false,
+            fileName = fileName,
+            needsPassword = true,
+            passwordError = wrongPassword,
+            errorMessage = null,
+            rawText = "",
+            rendered = null,
+            searchQuery = "",
+            searchMatchCount = 0,
+            searchMatchIndex = 0
+        )
+    }
+
+    fun unlock(password: String, useRecoveryCode: Boolean) {
+        val uri = currentUri ?: return
+        loadUri(
+            uriString = uri,
+            forceReload = true,
+            password = password.takeUnless { useRecoveryCode },
+            recoveryCode = password.takeIf { useRecoveryCode }
+        )
+    }
+
+    fun dismissPasswordPrompt() {
+        _uiState.value = _uiState.value.copy(
+            needsPassword = false,
+            passwordError = false,
+            errorMessage = UiMessage(R.string.viewer_encrypted_locked)
+        )
     }
 
     private fun ensureReadPermission(uri: Uri) {

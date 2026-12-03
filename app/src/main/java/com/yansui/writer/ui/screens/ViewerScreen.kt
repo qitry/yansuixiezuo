@@ -1110,6 +1110,14 @@ fun ViewerScreen(
             }
         }
     }
+
+    if (uiState.needsPassword) {
+        UnlockDocumentDialog(
+            wrongSecret = uiState.passwordError,
+            onDismiss = viewModel::dismissPasswordPrompt,
+            onUnlock = viewModel::unlock
+        )
+    }
 }
 
 /**

@@ -28,8 +28,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
@@ -37,6 +39,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -52,8 +55,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -63,6 +68,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.yansui.writer.R
 import com.yansui.writer.data.FileAccessPreference
+import com.yansui.writer.file.EncryptedDocumentStore
 import com.yansui.writer.file.StorageAccess
 import com.yansui.writer.file.tryTakePersistablePermission
 import kotlinx.coroutines.launch
@@ -82,11 +88,15 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val pagerState = rememberPagerState(pageCount = { 3 })
+    val pagerState = rememberPagerState(pageCount = { 4 })
     val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
 
     var workspaceUri by rememberSaveable { mutableStateOf<String?>(null) }
     var allowNetworkImages by rememberSaveable { mutableStateOf(true) }
+    var recoveryCode by rememberSaveable {
+        mutableStateOf(EncryptedDocumentStore.newRecoveryCode())
+    }
     var accessPreferenceName by rememberSaveable {
         mutableStateOf(FileAccessPreference.System.name)
     }
@@ -266,11 +276,9 @@ fun OnboardingScreen(
                             }
                         }
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    PrivacyCard()
                 }
 
-                else -> OnboardingPage(
+                2 -> OnboardingPage(
                     icon = { OnboardingIcon(Icons.Rounded.FolderOpen) },
                     eyebrow = stringResource(R.string.onboarding_page_workspace_eyebrow),
                     title = stringResource(R.string.onboarding_page_workspace_title),
@@ -369,6 +377,74 @@ fun OnboardingScreen(
                         )
                     }
                 }
+
+                else -> OnboardingPage(
+                    icon = { OnboardingIcon(Icons.Rounded.Shield) },
+                    eyebrow = stringResource(R.string.onboarding_page_privacy_eyebrow),
+                    title = stringResource(R.string.onboarding_page_privacy_title),
+                    body = stringResource(R.string.onboarding_page_privacy_body),
+                ) {
+                    Spacer(modifier = Modifier.height(18.dp))
+                    PrivacyCard()
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            Text(
+                                text = stringResource(R.string.onboarding_recovery_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = stringResource(R.string.onboarding_recovery_body),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = recoveryCode,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.padding(12.dp)
+                                )
+                            }
+                            Row {
+                                TextButton(onClick = {
+                                    clipboard.setText(AnnotatedString(recoveryCode))
+                                }) {
+                                    Icon(
+                                        Icons.Rounded.ContentCopy,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.size(4.dp))
+                                    Text(stringResource(R.string.onboarding_recovery_copy))
+                                }
+                                TextButton(onClick = {
+                                    recoveryCode = EncryptedDocumentStore.newRecoveryCode()
+                                }) {
+                                    Icon(
+                                        Icons.Rounded.Refresh,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.size(4.dp))
+                                    Text(stringResource(R.string.onboarding_recovery_regenerate))
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -391,7 +467,7 @@ fun OnboardingScreen(
             }
             Spacer(modifier = Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                repeat(3) { index ->
+                repeat(4) { index ->
                     Box(
                         modifier = Modifier
                             .size(if (pagerState.currentPage == index) 9.dp else 6.dp)
@@ -407,7 +483,7 @@ fun OnboardingScreen(
                 }
             }
             Spacer(modifier = Modifier.weight(1f))
-            if (pagerState.currentPage < 2) {
+            if (pagerState.currentPage < 3) {
                 Button(
                     onClick = {
                         scope.launch {
@@ -426,6 +502,7 @@ fun OnboardingScreen(
                                 treeUri = Uri.parse(it),
                                 allowNetworkImages = allowNetworkImages,
                                 fileAccessPreference = accessPreference,
+                                recoveryCode = recoveryCode,
                                 onComplete = onComplete
                             )
                         }

@@ -12,7 +12,9 @@ import com.yansui.writer.data.FileAccessPreference
 import com.yansui.writer.data.UserPreferences
 import com.yansui.writer.data.WorkspaceRepository
 import com.yansui.writer.data.WorkspaceSnapshot
+import com.yansui.writer.file.EncryptedDocumentStore
 import com.yansui.writer.file.FileAccessManager
+import com.yansui.writer.file.TextCodec
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -59,6 +61,14 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _navigateToEditor = MutableSharedFlow<String>(extraBufferCapacity = 1)
     val navigateToEditor: SharedFlow<String> = _navigateToEditor.asSharedFlow()
+
+    private val _message = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val message: SharedFlow<Int> = _message.asSharedFlow()
+
+    data class ShareRequest(val name: String, val text: String)
+
+    private val _shareRequests = MutableSharedFlow<ShareRequest>(extraBufferCapacity = 1)
+    val shareRequests: SharedFlow<ShareRequest> = _shareRequests.asSharedFlow()
 
     /** Null until the first DataStore emission, so the UI can avoid flashing the empty state. */
     val recentFiles: StateFlow<List<RecentFile>?> = recentFilesRepository.recentFiles
@@ -131,6 +141,113 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun onRemoveRecentFile(uriString: String) {
         viewModelScope.launch {
             recentFilesRepository.remove(uriString)
+        }
+    }
+
+    fun togglePinned(uriString: String) {
+        viewModelScope.launch {
+            val pinned = preferences.value.pinnedWorkspaceFiles.toMutableSet()
+            if (!pinned.add(uriString)) pinned.remove(uriString)
+            preferencesRepository.setPinnedWorkspaceFiles(pinned)
+        }
+    }
+
+    fun renameFile(uriString: String, newName: String) {
+        viewModelScope.launch {
+            val newUri = workspaceRepository.rename(uriString, newName, fileAccessPreference)
+            if (newUri == null) {
+                _message.emit(R.string.workspace_action_failed)
+                return@launch
+            }
+            recentFilesRepository.remove(uriString)
+            val pinned = preferences.value.pinnedWorkspaceFiles.toMutableSet()
+            if (pinned.remove(uriString)) pinned.add(newUri)
+            preferencesRepository.setPinnedWorkspaceFiles(pinned)
+            refreshWorkspace()
+        }
+    }
+
+    fun deleteFile(uriString: String) {
+        viewModelScope.launch {
+            if (!workspaceRepository.delete(uriString, fileAccessPreference)) {
+                _message.emit(R.string.workspace_action_failed)
+                return@launch
+            }
+            recentFilesRepository.remove(uriString)
+            val pinned = preferences.value.pinnedWorkspaceFiles.toMutableSet()
+            pinned.remove(uriString)
+            preferencesRepository.setPinnedWorkspaceFiles(pinned)
+            refreshWorkspace()
+        }
+    }
+
+    fun shareFile(uriString: String, displayName: String) {
+        viewModelScope.launch {
+            val bytes = workspaceRepository.readBytes(uriString, fileAccessPreference)
+            if (bytes == null) {
+                _message.emit(R.string.workspace_action_failed)
+                return@launch
+            }
+            if (EncryptedDocumentStore.isEncrypted(bytes)) {
+                _message.emit(R.string.workspace_share_blocked)
+                return@launch
+            }
+            _shareRequests.emit(
+                ShareRequest(
+                    name = displayName,
+                    text = TextCodec.decode(bytes).text
+                )
+            )
+        }
+    }
+
+    fun encryptFile(uriString: String, password: String) {
+        viewModelScope.launch {
+            val bytes = workspaceRepository.readBytes(uriString, fileAccessPreference)
+            if (bytes == null) {
+                _message.emit(R.string.workspace_action_failed)
+                return@launch
+            }
+            if (EncryptedDocumentStore.isEncrypted(bytes)) {
+                _message.emit(R.string.workspace_already_encrypted)
+                return@launch
+            }
+            val recovery = preferences.value.recoveryCode
+                ?: EncryptedDocumentStore.newRecoveryCode().also {
+                    preferencesRepository.setRecoveryCode(it)
+                }
+            val encrypted = runCatching {
+                EncryptedDocumentStore.encrypt(bytes, password, recovery)
+            }.getOrNull()
+            if (encrypted == null ||
+                !workspaceRepository.writeBytes(uriString, encrypted, fileAccessPreference)
+            ) {
+                _message.emit(R.string.workspace_action_failed)
+            } else {
+                _message.emit(R.string.workspace_encrypted)
+                refreshWorkspace()
+            }
+        }
+    }
+
+    fun decryptFile(uriString: String, password: String) {
+        viewModelScope.launch {
+            val bytes = workspaceRepository.readBytes(uriString, fileAccessPreference)
+            if (bytes == null) {
+                _message.emit(R.string.workspace_action_failed)
+                return@launch
+            }
+            val plain = EncryptedDocumentStore.decrypt(bytes, password)
+            if (plain == null) {
+                _message.emit(R.string.workspace_wrong_password)
+                return@launch
+            }
+            if (!workspaceRepository.writeBytes(uriString, plain, fileAccessPreference)) {
+                _message.emit(R.string.workspace_action_failed)
+            } else {
+                _message.emit(R.string.workspace_decrypted)
+                refreshWorkspace()
+            }
         }
     }
 

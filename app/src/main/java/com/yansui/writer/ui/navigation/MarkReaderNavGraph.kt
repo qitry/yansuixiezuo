@@ -14,6 +14,7 @@ import com.yansui.writer.ui.screens.EditorScreen
 import com.yansui.writer.ui.screens.HomeScreen
 import com.yansui.writer.ui.screens.OnboardingScreen
 import com.yansui.writer.ui.screens.PermissionsScreen
+import com.yansui.writer.ui.screens.PrivacyScreen
 import com.yansui.writer.ui.screens.SettingsScreen
 import com.yansui.writer.ui.screens.ViewerScreen
 
@@ -86,6 +87,11 @@ fun NavGraphBuilder.markReaderNavGraph(
                     launchSingleTop = true
                 }
             },
+            onOpenPrivacy = {
+                navController.navigate(NavRoutes.Privacy.route) {
+                    launchSingleTop = true
+                }
+            },
             onOpenCrashLog = {
                 navController.navigate(NavRoutes.CrashLog.route) {
                     launchSingleTop = true
@@ -124,6 +130,10 @@ fun NavGraphBuilder.markReaderNavGraph(
 
     composable(NavRoutes.Permissions.route) {
         PermissionsScreen(onNavigateBack = { navController.popBackStack() })
+    }
+
+    composable(NavRoutes.Privacy.route) {
+        PrivacyScreen(onNavigateBack = { navController.popBackStack() })
     }
 
     composable(

@@ -43,7 +43,11 @@ function needsMath(text) {
  * Indented code blocks never reach the `highlight` option, so they are not a trigger.
  */
 function needsCode(text) {
-    return /(^|\n)\s*(```|~~~)/.test(text) || /^---\r?\n/.test(text);
+    return /(^|\n)\s*(```|~~~)/.test(text) ||
+        /^---\r?\n/.test(text) ||
+        // Indented code blocks do not go through markdown-it's `highlight` option, but the
+        // engine now highlights them in a `code_block` renderer, so they still need the module.
+        /(^|\n)( {4}|\t)\S/.test(text);
 }
 export function detectDocumentNeeds(text) {
     return { code: needsCode(text), math: needsMath(text) };

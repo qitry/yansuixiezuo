@@ -201,6 +201,24 @@ object StorageAccess {
         runShell(useRoot, "mkdir -p -- ${shellQuote(path)}")?.exitCode == 0
     }
 
+    internal suspend fun shellRename(
+        path: String,
+        newPath: String,
+        useRoot: Boolean,
+    ): Boolean = withContext(Dispatchers.IO) {
+        runShell(
+            useRoot,
+            "mv -f -- ${shellQuote(path)} ${shellQuote(newPath)}"
+        )?.exitCode == 0
+    }
+
+    internal suspend fun shellDelete(
+        path: String,
+        useRoot: Boolean,
+    ): Boolean = withContext(Dispatchers.IO) {
+        runShell(useRoot, "rm -f -- ${shellQuote(path)}")?.exitCode == 0
+    }
+
     private fun parseShellList(parent: String, bytes: ByteArray): List<PathEntry> =
         String(bytes, Charsets.UTF_8)
             .lineSequence()
@@ -384,6 +402,51 @@ object FileAccessManager {
         }
         if (preference != FileAccessPreference.Shizuku && StorageAccess.hasRoot()) {
             if (StorageAccess.shellWrite(path, bytes, useRoot = true)) return true
+        }
+        return false
+    }
+
+    suspend fun rename(
+        context: Context,
+        path: String,
+        newPath: String,
+        preference: FileAccessPreference,
+    ): Boolean {
+        val target = File(path)
+        val directAllowed = StorageAccess.hasAllFilesAccess(context) ||
+            StorageAccess.isUnderAppStorage(context, target) ||
+            target.canWrite()
+        if (directAllowed && target.renameTo(File(newPath))) return true
+        if (preference == FileAccessPreference.Shizuku) {
+            if (StorageAccess.shellRename(path, newPath, useRoot = false)) return true
+        }
+        if (preference != FileAccessPreference.Root && StorageAccess.hasShizukuPermission()) {
+            if (StorageAccess.shellRename(path, newPath, useRoot = false)) return true
+        }
+        if (preference != FileAccessPreference.Shizuku && StorageAccess.hasRoot()) {
+            if (StorageAccess.shellRename(path, newPath, useRoot = true)) return true
+        }
+        return false
+    }
+
+    suspend fun delete(
+        context: Context,
+        path: String,
+        preference: FileAccessPreference,
+    ): Boolean {
+        val target = File(path)
+        val directAllowed = StorageAccess.hasAllFilesAccess(context) ||
+            StorageAccess.isUnderAppStorage(context, target) ||
+            target.canWrite()
+        if (directAllowed && target.delete()) return true
+        if (preference == FileAccessPreference.Shizuku) {
+            if (StorageAccess.shellDelete(path, useRoot = false)) return true
+        }
+        if (preference != FileAccessPreference.Root && StorageAccess.hasShizukuPermission()) {
+            if (StorageAccess.shellDelete(path, useRoot = false)) return true
+        }
+        if (preference != FileAccessPreference.Shizuku && StorageAccess.hasRoot()) {
+            if (StorageAccess.shellDelete(path, useRoot = true)) return true
         }
         return false
     }

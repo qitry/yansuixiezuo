@@ -82,6 +82,10 @@ data class UserPreferences(
     val editorTourCompleted: Boolean = false,
     /** The file backend the user prefers when more than one is available. */
     val fileAccessPreference: FileAccessPreference = FileAccessPreference.System,
+    /** The emergency recovery code shown during onboarding, used to wrap encrypted files. */
+    val recoveryCode: String? = null,
+    /** Workspace document URIs pinned to the top of the home list. */
+    val pinnedWorkspaceFiles: Set<String> = emptySet(),
     /** URI of the demo document created by onboarding, used by the editor tour. */
     val demoDocumentUri: String? = null,
     val fontSizeSp: Float = DEFAULT_FONT_SIZE_SP,
