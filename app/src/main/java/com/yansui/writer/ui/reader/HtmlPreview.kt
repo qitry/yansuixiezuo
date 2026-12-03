@@ -120,24 +120,27 @@ private class PreviewClient : WebViewClient() {
     private fun blocked(): WebResourceResponse = WebResourceResponse(
         "text/plain",
         "utf-8",
-        403,
+        HTTP_FORBIDDEN,
         "Forbidden",
         mapOf("Cache-Control" to "no-store"),
         ByteArrayInputStream(ByteArray(0))
     )
 }
 
+private const val HTTP_FORBIDDEN = 403
+private const val COLOR_CHANNEL_MAX = 255f
+
 private fun ComposeColor.toArgb(): Int = android.graphics.Color.argb(
-    (alpha * 255).toInt(),
-    (red * 255).toInt(),
-    (green * 255).toInt(),
-    (blue * 255).toInt()
+    (alpha * COLOR_CHANNEL_MAX).toInt(),
+    (red * COLOR_CHANNEL_MAX).toInt(),
+    (green * COLOR_CHANNEL_MAX).toInt(),
+    (blue * COLOR_CHANNEL_MAX).toInt()
 )
 
 private fun ComposeColor.toHex(): String = String.format(
     Locale.US,
     "%02X%02X%02X",
-    (red * 255).toInt(),
-    (green * 255).toInt(),
-    (blue * 255).toInt()
+    (red * COLOR_CHANNEL_MAX).toInt(),
+    (green * COLOR_CHANNEL_MAX).toInt(),
+    (blue * COLOR_CHANNEL_MAX).toInt()
 )

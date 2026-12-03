@@ -21,6 +21,10 @@
 - 紧急恢复码保存在 DataStore（仅本机），首次引导第四页与“设置 → 隐私守护”可查看/复制/重新生成
 - 编辑器搜索为 Compose 原生栏，通过 `setSearch`/`searchNext`/`replaceAll` 等命令驱动 CodeMirror
 - 编辑器 WebView 由 `EditorHostHolder` 持有并在首页空闲时预热，离开编辑器只释放监听、不销毁页面
+- 编辑器按 `DocumentFormat.editorLanguage` 切换 CodeMirror 语言模式；Markdown 模式才有标题/图片装饰，代码与配置文件不会被当成 Markdown
+- 大文档不再通过 `evaluateJavascript` 传全文：`DocumentTextHandler` 在 `/__mdr_text/<token>` 提供文本，页面用 `fetch` 拉取；编辑器保存/预览用 `getTextChunk` 分块读回
+- `.html` 归为 `DocumentType.Html`，阅读器与编辑器预览使用沙箱 WebView（禁用 JS、文件访问与网络）；配置文件（`.conf`/`.ini`/`.properties`/`.env` 等）归为 `properties` 语言
+- 编辑器在文档超过 512K 字符时只上报 `onDirty`，不再每个防抖周期回传全文
 - 文件访问可选 SAF、所有文件访问（MANAGE_EXTERNAL_STORAGE）、Root（`su`）或 Shizuku；默认仍为 SAF
 - 首次三页引导 + 首页/编辑器高亮式漫游引导；完成标记分别持久化（`onboarding_completed`、`home_tour_completed`、`editor_tour_completed`）
 
