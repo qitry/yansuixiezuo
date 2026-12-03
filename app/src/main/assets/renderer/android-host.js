@@ -344,7 +344,11 @@ const MAX_INLINE_BYTES = 4 * 1024 * 1024;
  * @returns {Promise<string>} a complete HTML document.
  */
 async function buildExportHtml(request) {
-	const text = String(request.text ?? '');
+	// Large documents arrive by URL rather than in the bridge payload. The same asset-loader
+	// origin that serves the reader's own text answers this fetch.
+	const text = request.url
+		? await (await fetch(request.url, { cache: 'no-store' })).text()
+		: String(request.text ?? '');
 	const path = String(request.path ?? '');
 	// The app's settings, validated exactly as `applyConfig` validates them, over this page's
 	// own baseline — so an export is correct even when the reader that would have applied them

@@ -422,12 +422,15 @@ class WebViewDocumentHost(
             val reply = CompletableDeferred<String?>()
             exports[id] = reply
             try {
+                // Export carries the same risk as opening: a source file or a large Markdown
+                // document does not fit through the JS bridge. The page fetches it instead.
+                val token = documentText.put(text)
                 call(
                     "exportDocument",
                     JSONObject()
                         .put("id", id)
                         .put("path", virtualPath)
-                        .put("text", text)
+                        .put("url", "$ORIGIN$TEXT_PREFIX$token")
                         .put("title", title)
                         .put("settings", settings.toJson()),
                 )
